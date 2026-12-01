@@ -1,0 +1,34 @@
+{
+  "skenario": "U09",
+  "profil": "A",
+  "lingkungan": {
+    "python": "3.11.9",
+    "tenseal": "0.3.18",
+    "os": "Windows-10-10.0.26300-SP0"
+  },
+  "masukan": {
+    "p": 12500.0,
+    "q": 2.0,
+    "d": 0.1,
+    "k": 500.0,
+    "acuan": 22000.0
+  },
+  "langkah": [
+    "evaluasi tagihan dengan rk sendiri (pembanding)",
+    "ulangi dengan rk pasangan kunci lain"
+  ],
+  "diharapkan": {
+    "rk_sendiri": "mendekati acuan",
+    "rk_lain": "ditolak pustaka atau tidak sesuai acuan"
+  },
+  "aktual": {
+    "rk_sendiri": {
+      "ditolak": false,
+      "dekripsi": 21999.999476506946
+    },
+    "rk_lain": {
+      "ditolak": false,
+      "dekripsi": -60876847.723306775
+    }
+  }
+}

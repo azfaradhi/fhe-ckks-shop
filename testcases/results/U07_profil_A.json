@@ -1,0 +1,56 @@
+{
+  "skenario": "U07",
+  "profil": "A",
+  "lingkungan": {
+    "python": "3.11.9",
+    "tenseal": "0.3.18",
+    "os": "Windows-10-10.0.26300-SP0"
+  },
+  "masukan": {
+    "x": 1000.0,
+    "pengali": 1.5,
+    "toleransi": 0.05
+  },
+  "langkah": [
+    "enkripsi x",
+    "kalikan berulang dengan Enc(pengali), relinearize dan rescale",
+    "catat level, skala, dan hasil dekripsi tiap tahap"
+  ],
+  "diharapkan": {
+    "perkalian_berhasil": 2,
+    "perkalian_berikutnya": "ditolak pustaka atau galat > toleransi"
+  },
+  "aktual": {
+    "tahap": [
+      {
+        "perkalian_ke": 0,
+        "level": 2,
+        "skala_log2": 36.0,
+        "acuan": 1000.0,
+        "dekripsi": 1000.0000000099421,
+        "galat_absolut": 9.942141332430765e-09
+      },
+      {
+        "perkalian_ke": 1,
+        "level": 1,
+        "skala_log2": 36.000005159467754,
+        "acuan": 1500.0,
+        "dekripsi": 1499.9999990325757,
+        "galat_absolut": 9.674242846813286e-07
+      },
+      {
+        "perkalian_ke": 2,
+        "level": 0,
+        "skala_log2": 36.000027173394024,
+        "acuan": 2250.0,
+        "dekripsi": 2250.00000796834,
+        "galat_absolut": 7.968340014485875e-06
+      }
+    ],
+    "penolakan": {
+      "perkalian_ke": 3,
+      "operasi": "multiply",
+      "pesan": "scale out of bounds"
+    }
+  }
+}

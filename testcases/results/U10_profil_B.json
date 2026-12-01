@@ -1,0 +1,54 @@
+{
+  "skenario": "U10",
+  "profil": "B",
+  "lingkungan": {
+    "python": "3.11.9",
+    "tenseal": "0.3.18",
+    "os": "Windows-10-10.0.26300-SP0"
+  },
+  "masukan": {
+    "user_id": "ghost"
+  },
+  "langkah": [
+    "panggil tiap layanan tanpa Activate"
+  ],
+  "diharapkan": {
+    "status": 404,
+    "data_berubah": false
+  },
+  "aktual": {
+    "layanan": {
+      "CheckBalance": {
+        "status": 404,
+        "body": {
+          "error": "akun belum aktif"
+        }
+      },
+      "Topup": {
+        "status": 404,
+        "body": {
+          "error": "akun belum aktif"
+        }
+      },
+      "Transact": {
+        "status": 404,
+        "body": {
+          "error": "akun belum aktif"
+        }
+      },
+      "GetTransact": {
+        "status": 404,
+        "body": {
+          "error": "akun belum aktif"
+        }
+      },
+      "BatchBill": {
+        "status": 404,
+        "body": {
+          "error": "akun belum aktif"
+        }
+      }
+    },
+    "data_berubah": false
+  }
+}

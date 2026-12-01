@@ -1,0 +1,46 @@
+{
+  "skenario": "SIMD_2",
+  "profil": "B",
+  "lingkungan": {
+    "python": "3.11.9",
+    "tenseal": "0.3.18",
+    "os": "Windows-10-10.0.26300-SP0"
+  },
+  "masukan": {
+    "item": [
+      [
+        "P001",
+        2,
+        "KOMBO"
+      ],
+      [
+        "P002",
+        3,
+        null
+      ]
+    ]
+  },
+  "langkah": [
+    "enkripsi vektor kuantitas",
+    "panggil /api/batch-bill",
+    "dekripsi tiap slot"
+  ],
+  "diharapkan": {
+    "tagihan": [
+      22000.0,
+      24000
+    ],
+    "toleransi": 0.05
+  },
+  "aktual": {
+    "tagihan": [
+      21999.999996422535,
+      24000.000000083266
+    ],
+    "galat_absolut": [
+      3.5774646676145494e-06,
+      8.326605893671513e-08
+    ],
+    "galat_maks_slot_padding": 7.607071616004561e-10
+  }
+}

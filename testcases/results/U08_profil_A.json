@@ -1,0 +1,168 @@
+{
+  "skenario": "U08",
+  "profil": "A",
+  "lingkungan": {
+    "python": "3.11.9",
+    "tenseal": "0.3.18",
+    "os": "Windows-10-10.0.26300-SP0"
+  },
+  "masukan": {
+    "saldo_awal": 1000,
+    "kasus": [
+      "JSON rusak",
+      "bukan objek JSON",
+      "field hilang",
+      "field tambahan",
+      "tipe angka untuk ciphertext",
+      "tipe angka untuk user_id",
+      "Base64 tidak valid",
+      "string kosong",
+      "byte acak",
+      "ciphertext terpotong",
+      "byte tambahan di ekor",
+      "ciphertext profil lain",
+      "ciphertext level lebih rendah",
+      "public key sebagai ciphertext",
+      "quantity_ct rusak",
+      "metadata_ct rusak",
+      "relin_key rusak",
+      "public_key rusak"
+    ]
+  },
+  "langkah": [
+    "kirim tiap muatan tidak valid",
+    "bandingkan isi tabel saldo dan riwayat sebelum dan sesudah"
+  ],
+  "diharapkan": {
+    "status": 400,
+    "data_berubah": false
+  },
+  "aktual": [
+    {
+      "kasus": "JSON rusak",
+      "endpoint": "/api/topup",
+      "status": 400,
+      "pesan": "struktur atau tipe data tidak valid",
+      "data_berubah": false
+    },
+    {
+      "kasus": "bukan objek JSON",
+      "endpoint": "/api/topup",
+      "status": 400,
+      "pesan": "struktur atau tipe data tidak valid",
+      "data_berubah": false
+    },
+    {
+      "kasus": "field hilang",
+      "endpoint": "/api/topup",
+      "status": 400,
+      "pesan": "struktur atau tipe data tidak valid",
+      "data_berubah": false
+    },
+    {
+      "kasus": "field tambahan",
+      "endpoint": "/api/topup",
+      "status": 400,
+      "pesan": "struktur atau tipe data tidak valid",
+      "data_berubah": false
+    },
+    {
+      "kasus": "tipe angka untuk ciphertext",
+      "endpoint": "/api/topup",
+      "status": 400,
+      "pesan": "struktur atau tipe data tidak valid",
+      "data_berubah": false
+    },
+    {
+      "kasus": "tipe angka untuk user_id",
+      "endpoint": "/api/topup",
+      "status": 400,
+      "pesan": "struktur atau tipe data tidak valid",
+      "data_berubah": false
+    },
+    {
+      "kasus": "Base64 tidak valid",
+      "endpoint": "/api/topup",
+      "status": 400,
+      "pesan": "Base64 tidak valid",
+      "data_berubah": false
+    },
+    {
+      "kasus": "string kosong",
+      "endpoint": "/api/topup",
+      "status": 400,
+      "pesan": "struktur atau tipe data tidak valid",
+      "data_berubah": false
+    },
+    {
+      "kasus": "byte acak",
+      "endpoint": "/api/topup",
+      "status": 400,
+      "pesan": "panjang objek biner tidak sesuai header SEAL",
+      "data_berubah": false
+    },
+    {
+      "kasus": "ciphertext terpotong",
+      "endpoint": "/api/topup",
+      "status": 400,
+      "pesan": "panjang objek biner tidak sesuai header SEAL",
+      "data_berubah": false
+    },
+    {
+      "kasus": "byte tambahan di ekor",
+      "endpoint": "/api/topup",
+      "status": 400,
+      "pesan": "panjang objek biner tidak sesuai header SEAL",
+      "data_berubah": false
+    },
+    {
+      "kasus": "ciphertext profil lain",
+      "endpoint": "/api/topup",
+      "status": 400,
+      "pesan": "objek biner gagal dimuat",
+      "data_berubah": false
+    },
+    {
+      "kasus": "ciphertext level lebih rendah",
+      "endpoint": "/api/topup",
+      "status": 400,
+      "pesan": "ciphertext masukan harus berada di level teratas",
+      "data_berubah": false
+    },
+    {
+      "kasus": "public key sebagai ciphertext",
+      "endpoint": "/api/topup",
+      "status": 400,
+      "pesan": "objek biner gagal dimuat",
+      "data_berubah": false
+    },
+    {
+      "kasus": "quantity_ct rusak",
+      "endpoint": "/api/transact",
+      "status": 400,
+      "pesan": "panjang objek biner tidak sesuai header SEAL",
+      "data_berubah": false
+    },
+    {
+      "kasus": "metadata_ct rusak",
+      "endpoint": "/api/transact",
+      "status": 400,
+      "pesan": "panjang objek biner tidak sesuai header SEAL",
+      "data_berubah": false
+    },
+    {
+      "kasus": "relin_key rusak",
+      "endpoint": "/api/activate",
+      "status": 400,
+      "pesan": "panjang objek biner tidak sesuai header SEAL",
+      "data_berubah": false
+    },
+    {
+      "kasus": "public_key rusak",
+      "endpoint": "/api/activate",
+      "status": 400,
+      "pesan": "panjang objek biner tidak sesuai header SEAL",
+      "data_berubah": false
+    }
+  ]
+}

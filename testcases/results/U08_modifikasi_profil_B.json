@@ -1,0 +1,138 @@
+{
+  "skenario": "U08_modifikasi",
+  "profil": "B",
+  "lingkungan": {
+    "python": "3.11.9",
+    "tenseal": "0.3.18",
+    "os": "Windows-10-10.0.26300-SP0"
+  },
+  "masukan": {
+    "nominal": 1000,
+    "jumlah_percobaan": 20
+  },
+  "langkah": [
+    "balik 1 bit pada ciphertext terserialisasi lalu kirim ke Topup",
+    "tambahkan Enc(999000) ke ciphertext dengan public key saja"
+  ],
+  "diharapkan": {
+    "catatan": "perubahan yang masih dapat dimuat tidak harus ditolak"
+  },
+  "aktual": {
+    "percobaan_bit": [
+      {
+        "posisi_byte": 355686,
+        "status": 400
+      },
+      {
+        "posisi_byte": 565783,
+        "status": 200,
+        "dekripsi": 7.541290784749265e+45,
+        "sesuai_acuan": false
+      },
+      {
+        "posisi_byte": 757705,
+        "status": 400
+      },
+      {
+        "posisi_byte": 767465,
+        "status": 200,
+        "dekripsi": 4.819656010309554e+45,
+        "sesuai_acuan": false
+      },
+      {
+        "posisi_byte": 909416,
+        "status": 200,
+        "dekripsi": 4.807901885208703e+46,
+        "sesuai_acuan": false
+      },
+      {
+        "posisi_byte": 338402,
+        "status": 400
+      },
+      {
+        "posisi_byte": 464910,
+        "status": 200,
+        "dekripsi": 7.951613517560647e+46,
+        "sesuai_acuan": false
+      },
+      {
+        "posisi_byte": 861006,
+        "status": 200,
+        "dekripsi": 6.472028718717142e+45,
+        "sesuai_acuan": false
+      },
+      {
+        "posisi_byte": 882453,
+        "status": 200,
+        "dekripsi": 1.000024021194491e+46,
+        "sesuai_acuan": false
+      },
+      {
+        "posisi_byte": 814374,
+        "status": 200,
+        "dekripsi": -2.335745878553024e+46,
+        "sesuai_acuan": false
+      },
+      {
+        "posisi_byte": 671826,
+        "status": 200,
+        "dekripsi": -4.914985296535931e+46,
+        "sesuai_acuan": false
+      },
+      {
+        "posisi_byte": 831161,
+        "status": 400
+      },
+      {
+        "posisi_byte": 805201,
+        "status": 200,
+        "dekripsi": 2.360800417434036e+46,
+        "sesuai_acuan": false
+      },
+      {
+        "posisi_byte": 745530,
+        "status": 200,
+        "dekripsi": 1.1087997359238673e+46,
+        "sesuai_acuan": false
+      },
+      {
+        "posisi_byte": 845791,
+        "status": 200,
+        "dekripsi": -1.8064623262365209e+46,
+        "sesuai_acuan": false
+      },
+      {
+        "posisi_byte": 693301,
+        "status": 400
+      },
+      {
+        "posisi_byte": 482369,
+        "status": 200,
+        "dekripsi": -5.7631512748102e+46,
+        "sesuai_acuan": false
+      },
+      {
+        "posisi_byte": 233437,
+        "status": 200,
+        "dekripsi": -4.496768994183054e+46,
+        "sesuai_acuan": false
+      },
+      {
+        "posisi_byte": 874819,
+        "status": 200,
+        "dekripsi": 1.5692701343912727e+46,
+        "sesuai_acuan": false
+      },
+      {
+        "posisi_byte": 315424,
+        "status": 400
+      }
+    ],
+    "diterima": 14,
+    "ditolak": 6,
+    "manipulasi_aljabar": {
+      "dekripsi": 1000000.0,
+      "terdeteksi": false
+    }
+  }
+}
