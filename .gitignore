@@ -1,0 +1,27 @@
+# Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+data/
+*.db
+*.db-wal
+*.db-shm
+*.sqlite3
+
+*.key
+params.bin
+params.json
+keys/
+
+.env
+.env.*
+*.log
+.vscode/
+.idea/
+.claude/settings.local.json
+.DS_Store
+Thumbs.db
+desktop.ini
