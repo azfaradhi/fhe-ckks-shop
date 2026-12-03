@@ -111,7 +111,7 @@ def test_e2e_full_flow_restart_export_import_and_errors(tmp_path, profile_name):
     port = _free_port()
     proc, base_url = _start_server(db_path, port)
     try:
-        # 1. Full reference flow: keygen -> activate -> topup 100000 -> transact P001 qty=2 KOMBO -> balance -> transactions
+        # Full reference flow: keygen -> activate -> topup 100000 -> transact P001 qty=2 KOMBO -> balance -> transactions
         _, res = _run_cli(base_url, client_dir, "keygen", "--user", "alice", "--profile", profile_name)
         assert res["data"]["profile"] == profile_name
 
@@ -184,12 +184,12 @@ def test_e2e_full_flow_restart_export_import_and_errors(tmp_path, profile_name):
     finally:
         _stop_server(proc)
 
-    # 2. Server dead -> clean connection error without crash
+    # Server dead -> clean connection error without crash
     _, err_conn = _run_cli(base_url, client_dir, "balance", "--user", "alice", expect_ok=False)
     assert err_conn["code"] == "SERVER_UNREACHABLE"
     assert "server tidak dapat dihubungi" in err_conn["error"]
 
-    # 3. Restart server & new client process + export/import keys into a fresh CLIENT_DATA_DIR
+    # Restart server & new client process + export/import keys into a fresh CLIENT_DATA_DIR
     port2 = _free_port()
     proc2, base_url2 = _start_server(db_path, port2)
     try:

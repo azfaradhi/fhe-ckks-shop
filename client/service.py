@@ -3,7 +3,6 @@ from __future__ import annotations
 import json
 import math
 import os
-from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
@@ -11,26 +10,24 @@ from common import ckks
 from client.api_client import ApiClient
 from client.config import ClientConfig, validate_profile_name, validate_user_id
 from client.crypto import CKKSCipher, generate_key_bundle
-from client.keystore import KeyStore, _chmod_if_posix
+from client.keystore import KeyStore, _chmod_if_posix, _utc_now_iso
 
 
+# Raised when a client-side validation or state rule fails before/after API calls.
 class ClientServiceError(Exception):
-    """Raised when a client-side validation or state rule fails before/after API calls."""
+    pass
 
 
+# Raised when user inputs (amount, quantity, product, discount) fail pre-encryption checks.
 class ClientValidationError(ClientServiceError):
-    """Raised when user inputs (amount, quantity, product, discount) fail pre-encryption checks."""
+    pass
 
 
+# Return a readable Base64 snippet with head...tail without mutating short strings.
 def snippet_b64(ct_b64: str, head: int = 16, tail: int = 12) -> str:
-    """Return a readable Base64 snippet with head...tail without mutating short strings."""
     if len(ct_b64) <= head + tail + 3:
         return ct_b64
     return f"{ct_b64[:head]}...{ct_b64[-tail:]}"
-
-
-def _utc_now_iso() -> str:
-    return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.%fZ")
 
 
 def _validate_positive_finite(value: float, label: str) -> float:
@@ -42,8 +39,8 @@ def _validate_positive_finite(value: float, label: str) -> float:
     return num
 
 
+# Orchestrates client cryptography, local keystore, HTTP API calls, and raw decryption logging.
 class ClientService:
-    """Orchestrates client cryptography, local keystore, HTTP API calls, and raw decryption logging."""
 
     def __init__(
         self,
@@ -113,10 +110,10 @@ class ClientService:
             finally:
                 _chmod_if_posix(self.raw_log_path, 0o600)
 
+    # Read entries from local raw_decryptions.jsonl, optionally filtered by user_id and limit.
     def read_raw_log(
         self, *, user_id: str | None = None, limit: int | None = None
     ) -> list[dict[str, Any]]:
-        """Read entries from local raw_decryptions.jsonl, optionally filtered by user_id and limit."""
         if user_id is not None:
             validate_user_id(user_id)
         if not self.raw_log_path.exists():
@@ -431,11 +428,19 @@ class ClientService:
     def get_transactions(self, user_id: str | None = None) -> dict[str, Any]:
         resolved = self._resolve_user_id(user_id)
         bundle = self.keystore.load_account_bundle(resolved, verify_crypto=False)
-        catalog = self.api.get_catalog()
         resp = self.api.get_transactions(resolved)
+        rows = resp.get("transactions", [])
+        if not rows:
+            return {
+                "user_id": resolved,
+                "profile": bundle.profile.name,
+                "count": 0,
+                "transactions": [],
+            }
 
+        catalog = self.api.get_catalog()
         items: list[dict[str, Any]] = []
-        for row in resp.get("transactions", []):
+        for row in rows:
             tx_id = row["transaction_id"]
             bill_ct = row["bill_ct"]
             metadata_ct = row["metadata_ct"]
@@ -525,10 +530,10 @@ class ClientService:
             "transactions": items,
         }
 
+    # Attempt to decrypt an arbitrary ciphertext using user_id's local key (U03 cross-key test).
     def decrypt_ciphertext_with_account(
         self, user_id: str, ct_b64: str, *, slots: int = 3
     ) -> dict[str, Any]:
-        """Attempt to decrypt an arbitrary ciphertext using user_id's local key (U03 cross-key test)."""
         validate_user_id(user_id)
         if slots < 1:
             raise ClientValidationError("jumlah slot harus >= 1")

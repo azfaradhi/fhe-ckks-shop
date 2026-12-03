@@ -1,1 +1,1 @@
-"""Client package for the FHE CKKS online shop."""
+# Client package for the FHE CKKS online shop.

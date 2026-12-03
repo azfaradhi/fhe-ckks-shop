@@ -14,12 +14,13 @@ from client.keystore import AccountNotFoundError, KeyConflictError, KeyStoreErro
 from client.service import ClientService, ClientServiceError, ClientValidationError
 
 
+# Raised when CLI arguments fail parsing.
 class CliArgumentError(Exception):
-    """Raised when CLI arguments fail parsing."""
+    pass
 
 
+# ArgumentParser that raises CliArgumentError instead of printing plain-text errors.
 class JsonArgumentParser(argparse.ArgumentParser):
-    """ArgumentParser that raises CliArgumentError instead of printing plain-text errors."""
 
     def error(self, message: str) -> None:  # type: ignore[override]
         raise CliArgumentError(message)

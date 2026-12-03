@@ -27,13 +27,14 @@ REQUIRED_PARAMS_FIELDS = frozenset(
 )
 
 
+# Raised when serialized keys or parameters fail structural or cryptographic checks.
 class KeyValidationError(ValueError):
-    """Raised when serialized keys or parameters fail structural or cryptographic checks."""
+    pass
 
 
+# In-memory CKKS key material and SEAL context for a single client account.
 @dataclass
 class KeyBundle:
-    """In-memory CKKS key material and SEAL context for a single client account."""
 
     profile: ckks.Profile
     context: Any
@@ -42,8 +43,8 @@ class KeyBundle:
     public_key: Any
     relin_keys: Any
 
+    # Build the params.json metadata payload.
     def params_metadata(self) -> dict[str, Any]:
-        """Build the params.json metadata payload."""
         return {
             "format_version": FORMAT_VERSION,
             "library": "TenSEAL",
@@ -55,16 +56,16 @@ class KeyBundle:
             "params_b64": self.params_b64,
         }
 
+    # Return only public artifacts safe to send to the server (never includes secret_key).
     def public_payload(self) -> dict[str, str]:
-        """Return only public artifacts safe to send to the server (never includes secret_key)."""
         return {
             "params": self.params_b64,
             "public_key": ckks.b64encode(ckks.to_bytes(self.public_key)),
             "relin_key": ckks.b64encode(ckks.to_bytes(self.relin_keys)),
         }
 
+    # Serialize the four local key files (params.json + raw Base64 key files).
     def to_file_texts(self) -> dict[str, str]:
-        """Serialize the four local key files (params.json + raw Base64 key files)."""
         return {
             "params.json": json.dumps(self.params_metadata(), indent=2) + "\n",
             "secret.key": ckks.b64encode(ckks.to_bytes(self.secret_key)),
@@ -73,8 +74,8 @@ class KeyBundle:
         }
 
 
+# Generate fresh SEAL CKKS secret, public, and relinearization keys for profile_name.
 def generate_key_bundle(profile_name: str) -> KeyBundle:
-    """Generate fresh SEAL CKKS secret, public, and relinearization keys for profile_name."""
     validate_profile_name(profile_name)
     profile = ckks.load_profiles()[profile_name]
     context = ckks.seal_context(profile_name)
@@ -156,8 +157,8 @@ def _decode_b64_field(text: str, field_name: str) -> bytes:
         raise KeyValidationError(f"Base64 pada {field_name} tidak valid: {exc}") from exc
 
 
+# Verify cryptographically that pk, sk, and rk belong to the same key pair.
 def verify_key_pair_consistency(bundle: KeyBundle) -> None:
-    """Verify cryptographically that pk, sk, and rk belong to the same key pair."""
     encoder = seal.CKKSEncoder(bundle.context)
     encryptor = seal.Encryptor(bundle.context, bundle.public_key)
     decryptor = seal.Decryptor(bundle.context, bundle.secret_key)
@@ -209,6 +210,7 @@ def verify_key_pair_consistency(bundle: KeyBundle) -> None:
         )
 
 
+# Parse, structurally validate, and optionally cryptographically verify a 4-file key bundle.
 def load_and_validate_bundle(
     *,
     params_text: str,
@@ -218,7 +220,6 @@ def load_and_validate_bundle(
     expected_profile: str | None = None,
     verify_crypto: bool = True,
 ) -> KeyBundle:
-    """Parse, structurally validate, and optionally cryptographically verify a 4-file key bundle."""
     meta, profile = _parse_params_metadata(params_text)
     if expected_profile is not None and profile.name != expected_profile:
         raise KeyValidationError(
@@ -258,8 +259,8 @@ def load_and_validate_bundle(
     return bundle
 
 
+# Stateless CKKS encoding/encryption and decryption/decoding helpers using KeyBundle.
 class CKKSCipher:
-    """Stateless CKKS encoding/encryption and decryption/decoding helpers using KeyBundle."""
 
     @staticmethod
     def encrypt_scalar(bundle: KeyBundle, value: float) -> str:
@@ -305,6 +306,7 @@ class CKKSCipher:
     def decrypt_scalar(bundle: KeyBundle, ct_b64: str) -> float:
         return float(CKKSCipher.decrypt_slots(bundle, ct_b64)[0])
 
+    # Decrypt metadata_ct slots [product_num_id, quantity, discount_num_id] and resolve IDs.
     @staticmethod
     def recover_metadata(
         bundle: KeyBundle,
@@ -312,7 +314,6 @@ class CKKSCipher:
         catalog: dict[str, Any],
         tolerance: float = 0.01,
     ) -> dict[str, Any]:
-        """Decrypt metadata_ct slots [product_num_id, quantity, discount_num_id] and resolve IDs."""
         warnings: list[str] = []
         raw_slots = CKKSCipher.decrypt_slots(bundle, metadata_ct_b64)[:3]
         if len(raw_slots) < 3:

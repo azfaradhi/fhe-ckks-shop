@@ -7,12 +7,13 @@ import httpx
 from client.config import ClientConfig
 
 
+# Raised when the HTTP server cannot be reached or times out.
 class ServerConnectionError(Exception):
-    """Raised when the HTTP server cannot be reached or times out."""
+    pass
 
 
+# Raised when the HTTP server returns a non-2xx error response.
 class ApiClientError(Exception):
-    """Raised when the HTTP server returns a non-2xx error response."""
 
     def __init__(
         self,
@@ -40,8 +41,8 @@ def _map_status_message(status_code: int, server_error: str) -> str:
     return f"server mengembalikan galat ({status_code}): {server_error}"
 
 
+# Pure HTTP REST client communicating with the separate FHE shop server process.
 class ApiClient:
-    """Pure HTTP REST client communicating with the separate FHE shop server process."""
 
     def __init__(
         self,
@@ -70,7 +71,7 @@ class ApiClient:
     def _request(self, method: str, path: str, **kwargs: Any) -> dict[str, Any]:
         try:
             response = self._client.request(method, path, **kwargs)
-        except (httpx.ConnectError, httpx.TimeoutException, httpx.RequestError) as exc:
+        except httpx.RequestError as exc:
             raise ServerConnectionError("server tidak dapat dihubungi") from exc
 
         if 200 <= response.status_code < 300:

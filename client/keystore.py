@@ -23,20 +23,23 @@ else:
     import fcntl
 
 
+# Base exception for local keystore operations.
 class KeyStoreError(Exception):
-    """Base exception for local keystore operations."""
+    pass
 
 
+# Raised when attempting to overwrite an existing key directory without overwrite=True.
 class KeyConflictError(KeyStoreError):
-    """Raised when attempting to overwrite an existing key directory without overwrite=True."""
+    pass
 
 
+# Raised when a requested local account or its key files do not exist.
 class AccountNotFoundError(KeyStoreError):
-    """Raised when a requested local account or its key files do not exist."""
+    pass
 
 
 def _utc_now_iso() -> str:
-    return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.%fZ")
 
 
 def _backup_timestamp() -> str:
@@ -73,8 +76,8 @@ def _atomic_write_text(path: Path, content: str, mode: int | None = None) -> Non
         raise
 
 
+# Manages local per-account CKKS key files and accounts.json with file locking.
 class KeyStore:
-    """Manages local per-account CKKS key files and accounts.json with file locking."""
 
     def __init__(self, data_dir: Path | str) -> None:
         self.data_dir = Path(data_dir)
@@ -87,9 +90,9 @@ class KeyStore:
         self.keys_root.mkdir(parents=True, exist_ok=True)
         _chmod_if_posix(self.keys_root, 0o700)
 
+    # Acquire a cross-process exclusive file lock on CLIENT_DATA_DIR/.lock.
     @contextmanager
     def lock(self) -> Iterator[None]:
-        """Acquire a cross-process exclusive file lock on CLIENT_DATA_DIR/.lock."""
         self._ensure_base_dirs()
         with open(self.lock_path, "a+b") as lock_file:
             if os.name == "nt":
@@ -169,6 +172,7 @@ class KeyStore:
         key_dir = self._account_dir(user_id)
         return key_dir.is_dir() and all((key_dir / name).is_file() for name in KEY_FILE_NAMES)
 
+    # Persist a KeyBundle into keys/<user_id>/ and update accounts.json atomically.
     def save_account_keys(
         self,
         user_id: str,
@@ -178,7 +182,6 @@ class KeyStore:
         overwrite: bool = False,
         set_active: bool = False,
     ) -> dict[str, Any]:
-        """Persist a KeyBundle into keys/<user_id>/ and update accounts.json atomically."""
         validate_user_id(user_id)
         file_texts = bundle.to_file_texts()
         with self.lock():
@@ -214,10 +217,10 @@ class KeyStore:
             result["backup_dir"] = str(backup_dir)
         return result
 
+    # Load and validate the KeyBundle stored exclusively for user_id.
     def load_account_bundle(
         self, user_id: str, *, verify_crypto: bool = False
     ) -> KeyBundle:
-        """Load and validate the KeyBundle stored exclusively for user_id."""
         validate_user_id(user_id)
         registry = self._read_registry_unlocked()
         key_dir = self._account_dir(user_id)
@@ -239,19 +242,13 @@ class KeyStore:
             verify_crypto=verify_crypto,
         )
 
-    def get_account_entry(self, user_id: str) -> dict[str, Any] | None:
-        validate_user_id(user_id)
-        registry = self._read_registry_unlocked()
-        entry = registry["accounts"].get(user_id)
-        return dict(entry) if isinstance(entry, dict) else None
-
     def get_active_user_id(self) -> str | None:
         registry = self._read_registry_unlocked()
         active = registry.get("active_user_id")
         return str(active) if isinstance(active, str) and active else None
 
+    # Return all registered accounts with their active status.
     def list_accounts(self) -> dict[str, Any]:
-        """Return all registered accounts with their active status."""
         registry = self._read_registry_unlocked()
         active_id = registry.get("active_user_id")
         accounts_list = []
@@ -273,8 +270,8 @@ class KeyStore:
             "accounts": accounts_list,
         }
 
+    # Switch active_user_id after verifying the account's local keys exist and load.
     def set_active_account(self, user_id: str) -> dict[str, Any]:
-        """Switch active_user_id after verifying the account's local keys exist and load."""
         validate_user_id(user_id)
         with self.lock():
             registry = self._read_registry_unlocked()
@@ -300,10 +297,10 @@ class KeyStore:
             result["is_active"] = True
             return result
 
+    # Update local activation flag for user_id in accounts.json.
     def mark_activated(
         self, user_id: str, *, activated: bool = True, set_active: bool = True
     ) -> dict[str, Any]:
-        """Update local activation flag for user_id in accounts.json."""
         validate_user_id(user_id)
         with self.lock():
             registry = self._read_registry_unlocked()
@@ -321,6 +318,7 @@ class KeyStore:
             result["is_active"] = registry["active_user_id"] == user_id
             return result
 
+    # Validate and export the 4 key files for user_id, hiding secret.key text unless requested.
     def export_keys(
         self,
         user_id: str,
@@ -328,7 +326,6 @@ class KeyStore:
         *,
         include_secret: bool = False,
     ) -> dict[str, Any]:
-        """Validate and export the 4 key files for user_id, hiding secret.key text unless requested."""
         validate_user_id(user_id)
         key_dir = self._account_dir(user_id)
         texts = self._read_key_files(key_dir)
@@ -368,6 +365,7 @@ class KeyStore:
             "texts": exported_texts,
         }
 
+    # Validate and import a 4-file key bundle from directory or raw texts.
     def import_keys(
         self,
         user_id: str,
@@ -378,7 +376,6 @@ class KeyStore:
         verify_crypto: bool = True,
         set_active: bool = True,
     ) -> dict[str, Any]:
-        """Validate and import a 4-file key bundle from directory or raw texts."""
         validate_user_id(user_id)
         if (source_dir is None) == (texts is None):
             raise KeyStoreError(

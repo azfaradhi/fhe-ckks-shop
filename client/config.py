@@ -10,12 +10,13 @@ from common import ckks
 USER_ID_PATTERN = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
 
 
+# Raised when client configuration or identifier validation fails.
 class ClientConfigError(ValueError):
-    """Raised when client configuration or identifier validation fails."""
+    pass
 
 
+# Validate that user_id matches the server's allowed pattern.
 def validate_user_id(user_id: str) -> str:
-    """Validate that user_id matches the server's allowed pattern."""
     if not isinstance(user_id, str) or not USER_ID_PATTERN.fullmatch(user_id):
         raise ClientConfigError(
             "user_id harus berupa 1-64 karakter alfanumerik, '_' atau '-'"
@@ -23,8 +24,8 @@ def validate_user_id(user_id: str) -> str:
     return user_id
 
 
+# Validate that profile_name exists in configured CKKS profiles.
 def validate_profile_name(profile_name: str) -> str:
-    """Validate that profile_name exists in configured CKKS profiles."""
     profiles = ckks.load_profiles()
     if not isinstance(profile_name, str) or profile_name not in profiles:
         supported = ", ".join(sorted(profiles))
@@ -44,9 +45,9 @@ def _env_float(name: str, default: float) -> float:
         raise ClientConfigError(f"nilai {name} harus berupa angka: {raw!r}") from exc
 
 
+# Runtime configuration for the CKKS shop client.
 @dataclass(frozen=True)
 class ClientConfig:
-    """Runtime configuration for the CKKS shop client."""
 
     server_url: str = "http://127.0.0.1:8000"
     data_dir: Path = ckks.ROOT / "data" / "client"
@@ -66,6 +67,7 @@ class ClientConfig:
         if self.negative_threshold > 0:
             raise ClientConfigError("CLIENT_NEGATIVE_THRESHOLD tidak boleh positif")
 
+    # Build a ClientConfig from environment variables with optional overrides.
     @classmethod
     def from_env(
         cls,
@@ -74,7 +76,6 @@ class ClientConfig:
         data_dir: str | Path | None = None,
         default_profile: str | None = None,
     ) -> ClientConfig:
-        """Build a ClientConfig from environment variables with optional overrides."""
         resolved_url = (
             server_url
             if server_url is not None

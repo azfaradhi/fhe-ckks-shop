@@ -70,7 +70,7 @@ def test_import_validation_rejects_corrupted_or_mismatched_keys():
     texts = bundle.to_file_texts()
     other_texts = other.to_file_texts()
 
-    # 1. Broken Base64
+    # Broken Base64
     with pytest.raises(KeyValidationError):
         load_and_validate_bundle(
             params_text=texts["params.json"],
@@ -79,7 +79,7 @@ def test_import_validation_rejects_corrupted_or_mismatched_keys():
             relin_key_b64=texts["relin.key"],
         )
 
-    # 2. Bad SEAL binary header (length mismatch)
+    # Bad SEAL binary header (length mismatch)
     bad_raw = ckks.b64decode(texts["secret.key"])[:-4]
     with pytest.raises(KeyValidationError):
         load_and_validate_bundle(
@@ -89,7 +89,7 @@ def test_import_validation_rejects_corrupted_or_mismatched_keys():
             relin_key_b64=texts["relin.key"],
         )
 
-    # 3. Tampered params.json metadata that mismatches params_b64
+    # Tampered params.json metadata that mismatches params_b64
     tampered_meta = json.loads(texts["params.json"])
     tampered_meta["poly_modulus_degree"] = 16384
     with pytest.raises(KeyValidationError):
@@ -100,7 +100,7 @@ def test_import_validation_rejects_corrupted_or_mismatched_keys():
             relin_key_b64=texts["relin.key"],
         )
 
-    # 4. Profile mismatch
+    # Profile mismatch
     with pytest.raises(KeyValidationError):
         load_and_validate_bundle(
             params_text=texts["params.json"],
@@ -110,7 +110,7 @@ def test_import_validation_rejects_corrupted_or_mismatched_keys():
             expected_profile="B",
         )
 
-    # 5. Empty RelinKeys (no key for degree 2)
+    # Empty RelinKeys (no key for degree 2)
     empty_rk_b64 = ckks.b64encode(ckks.to_bytes(seal.RelinKeys()))
     with pytest.raises(KeyValidationError):
         load_and_validate_bundle(
@@ -120,7 +120,7 @@ def test_import_validation_rejects_corrupted_or_mismatched_keys():
             relin_key_b64=empty_rk_b64,
         )
 
-    # 6. Mismatched secret.key vs public.key
+    # Mismatched secret.key vs public.key
     with pytest.raises(KeyValidationError, match="secret.key tidak cocok dengan public.key"):
         load_and_validate_bundle(
             params_text=texts["params.json"],
@@ -130,7 +130,7 @@ def test_import_validation_rejects_corrupted_or_mismatched_keys():
             verify_crypto=True,
         )
 
-    # 7. Foreign relin.key from another keypair
+    # Foreign relin.key from another keypair
     with pytest.raises(KeyValidationError, match="relin.key tidak cocok"):
         load_and_validate_bundle(
             params_text=texts["params.json"],
@@ -227,10 +227,12 @@ def test_service_validations_negative_threshold_and_partial_history(tmp_path):
     valid_meta_ct = CKKSCipher.encrypt_vector(bundle, [1.0, 2.0, 3.0])
 
     balance_calls = {"n": 0}
+    catalog_calls = {"n": 0}
     tx_rows = []
 
     def handler(request: httpx.Request) -> httpx.Response:
         if request.url.path == "/api/catalog":
+            catalog_calls["n"] += 1
             return httpx.Response(200, json=SAMPLE_CATALOG)
         if request.url.path == "/api/balance":
             balance_calls["n"] += 1
@@ -268,10 +270,12 @@ def test_service_validations_negative_threshold_and_partial_history(tmp_path):
         b2 = svc.check_balance("alice")
         assert b2["balance"]["is_negative"] is True
 
-        # Empty transaction history
+        # Empty transaction history should skip catalog fetch
+        catalog_before = catalog_calls["n"]
         empty_hist = svc.get_transactions("alice")
         assert empty_hist["count"] == 0
         assert empty_hist["transactions"] == []
+        assert catalog_calls["n"] == catalog_before
 
         # Partial history failure: 1 good item + 1 corrupted metadata item
         tx_rows.extend(
