@@ -3,6 +3,7 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+from pathlib import Path
 from typing import Any, Sequence
 
 from common import ckks
@@ -106,7 +107,9 @@ def _build_parser() -> JsonArgumentParser:
 
     p_dec = sub.add_parser("decrypt-ct", parents=[global_parent], help="Dekripsi ciphertext memakai kunci akun")
     p_dec.add_argument("--user", required=True, help="user_id akun pemilik kunci")
-    p_dec.add_argument("--ct", required=True, help="Ciphertext Base64")
+    ct_group = p_dec.add_mutually_exclusive_group(required=True)
+    ct_group.add_argument("--ct", default=None, help="Ciphertext Base64 (atau '-' untuk baca dari stdin)")
+    ct_group.add_argument("--ct-file", default=None, help="Berkas berisi ciphertext Base64")
     p_dec.add_argument("--slots", type=int, default=3, help="Jumlah slot yang ditampilkan")
 
     p_raw = sub.add_parser("raw-log", parents=[global_parent], help="Lihat log dekripsi mentah lokal")
@@ -154,8 +157,14 @@ def _dispatch(service: ClientService, args: argparse.Namespace) -> Any:
     if cmd == "transactions":
         return service.get_transactions(user_id=args.user)
     if cmd == "decrypt-ct":
+        if args.ct_file is not None:
+            ct_b64 = Path(args.ct_file).read_text(encoding="utf-8").strip()
+        elif args.ct == "-":
+            ct_b64 = sys.stdin.read().strip()
+        else:
+            ct_b64 = args.ct
         return service.decrypt_ciphertext_with_account(
-            args.user, args.ct, slots=args.slots
+            args.user, ct_b64, slots=args.slots
         )
     if cmd == "raw-log":
         entries = service.read_raw_log(user_id=args.user, limit=args.limit)
