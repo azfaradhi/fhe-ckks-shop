@@ -2,11 +2,307 @@
 <html lang="id">
 <head>
   <meta charset="UTF-8">
-  <title>Toko Daring FHE CKKS</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Klien Toko Daring FHE CKKS</title>
   <link rel="stylesheet" href="/static/styles.css">
 </head>
 <body>
-  <main id="app">Memuat GUI Klien FHE CKKS...</main>
+  <header id="top-bar" class="top-bar">
+    <div class="top-bar-brand">
+      <h1>Toko Daring FHE CKKS</h1>
+      <p class="subtitle">Klien Lokal Terenkripsi (Dekripsi Hanya di Klien)</p>
+    </div>
+
+    <div class="top-bar-status">
+      <div class="status-item">
+        <span class="status-label">Status Server</span>
+        <span id="server-status-badge" class="badge badge-warn">Memeriksa...</span>
+      </div>
+      <div class="status-item">
+        <span class="status-label">URL Server</span>
+        <code id="server-url-text">-</code>
+      </div>
+      <div class="status-item">
+        <span class="status-label">Akun Aktif</span>
+        <span id="active-account-label">Belum ada</span>
+        <span id="active-profile-badge" class="badge badge-neutral hidden">Profil -</span>
+      </div>
+      <div class="status-item">
+        <label for="quick-account-select" class="status-label">Ganti Akun</label>
+        <select id="quick-account-select" aria-label="Pilih akun aktif"></select>
+      </div>
+      <div class="status-actions">
+        <button id="btn-refresh-status" type="button" data-action="refresh-status">Refresh Status</button>
+      </div>
+    </div>
+  </header>
+
+  <section id="global-banner" class="banner hidden" role="status" aria-live="polite">
+    <span id="global-banner-text"></span>
+    <button id="btn-close-banner" type="button" data-action="close-banner">Tutup</button>
+  </section>
+
+  <nav id="tab-nav" class="tab-nav" aria-label="Navigasi layanan">
+    <button type="button" class="tab-btn active" data-tab="accounts">1. Akun &amp; Kunci</button>
+    <button type="button" class="tab-btn" data-tab="activate">2. Activate</button>
+    <button type="button" class="tab-btn" data-tab="balance-topup">3. CheckBalance &amp; Topup</button>
+    <button type="button" class="tab-btn" data-tab="transact">4. Transact</button>
+    <button type="button" class="tab-btn" data-tab="transactions">5. GetTransact</button>
+    <button type="button" class="tab-btn" data-tab="inspect">6. Inspeksi</button>
+  </nav>
+
+  <main id="app-main" class="app-main">
+    <section id="panel-accounts" class="tab-panel" data-panel="accounts">
+      <h2>Manajemen Akun &amp; Kunci Lokal</h2>
+
+      <article class="card">
+        <div class="card-header">
+          <h3>Daftar Akun Lokal</h3>
+          <button type="button" id="btn-refresh-accounts" data-action="refresh-accounts">Muat Ulang</button>
+        </div>
+        <div class="table-wrap">
+          <table id="accounts-table" class="data-table">
+            <thead>
+              <tr>
+                <th>User ID</th>
+                <th>Profil</th>
+                <th>Direktori Kunci</th>
+                <th>Aktivasi Lokal</th>
+                <th>Status</th>
+                <th>Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="accounts-tbody"></tbody>
+          </table>
+        </div>
+        <div id="account-validate-result" class="result-box hidden"></div>
+      </article>
+
+      <div class="grid-two">
+        <article class="card">
+          <h3>Bangkitkan Kunci Baru</h3>
+          <form id="form-keygen" class="stack-form">
+            <label>
+              User ID
+              <input id="keygen-user-id" name="user_id" type="text" required placeholder="mis. alice">
+            </label>
+            <label>
+              Profil CKKS
+              <select id="keygen-profile" name="profile"></select>
+            </label>
+            <button type="submit" data-action="keygen">Bangkitkan Kunci</button>
+          </form>
+          <div id="keygen-result" class="result-box hidden"></div>
+        </article>
+
+        <article class="card">
+          <h3>Ekspor Kunci</h3>
+          <div class="stack-form">
+            <label>
+              Pilih Akun
+              <select id="export-user-select"></select>
+            </label>
+            <div class="btn-group">
+              <button type="button" id="btn-dl-zip" data-action="download-key" data-target="keys.zip">Unduh keys.zip</button>
+              <button type="button" id="btn-dl-params" data-action="download-key" data-target="params.json">Unduh params.json</button>
+              <button type="button" id="btn-dl-public" data-action="download-key" data-target="public.key">Unduh public.key</button>
+              <button type="button" id="btn-dl-relin" data-action="download-key" data-target="relin.key">Unduh relin.key</button>
+              <button type="button" id="btn-dl-secret" class="btn-danger" data-action="download-key" data-target="secret.key">Unduh secret.key</button>
+            </div>
+            <div class="btn-group">
+              <button type="button" id="btn-show-public-keys" data-action="export-public">Tampilkan Teks Publik</button>
+              <button type="button" id="btn-show-secret-key" class="btn-danger" data-action="export-secret">Tampilkan &amp; Salin secret.key</button>
+            </div>
+          </div>
+          <div id="export-result" class="result-box hidden"></div>
+        </article>
+      </div>
+
+      <article class="card">
+        <h3>Impor Kunci</h3>
+        <form id="form-import" class="stack-form">
+          <label>
+            User ID Tujuan
+            <input id="import-user-id" name="user_id" type="text" required placeholder="mis. alice">
+          </label>
+
+          <fieldset class="mode-fieldset">
+            <legend>Metode Impor</legend>
+            <label class="inline-label">
+              <input type="radio" name="import_mode" value="files" checked> Unggah 4 Berkas
+            </label>
+            <label class="inline-label">
+              <input type="radio" name="import_mode" value="zip"> Unggah Arsip .zip
+            </label>
+            <label class="inline-label">
+              <input type="radio" name="import_mode" value="paste"> Tempel 4 Teks
+            </label>
+          </fieldset>
+
+          <div id="import-mode-files" class="import-section">
+            <label>params.json <input id="imp-file-params" type="file" accept=".json,application/json"></label>
+            <label>secret.key <input id="imp-file-secret" type="file"></label>
+            <label>public.key <input id="imp-file-public" type="file"></label>
+            <label>relin.key <input id="imp-file-relin" type="file"></label>
+          </div>
+
+          <div id="import-mode-zip" class="import-section hidden">
+            <label>Berkas Arsip (.zip) <input id="imp-file-zip" type="file" accept=".zip,application/zip"></label>
+          </div>
+
+          <div id="import-mode-paste" class="import-section hidden">
+            <label>params.json <textarea id="imp-text-params" rows="4" placeholder="Tempel JSON params.json"></textarea></label>
+            <label>secret.key <textarea id="imp-text-secret" rows="3" placeholder="Tempel Base64 secret.key"></textarea></label>
+            <label>public.key <textarea id="imp-text-public" rows="3" placeholder="Tempel Base64 public.key"></textarea></label>
+            <label>relin.key <textarea id="imp-text-relin" rows="3" placeholder="Tempel Base64 relin.key"></textarea></label>
+          </div>
+
+          <button type="submit" data-action="import-keys">Impor &amp; Validasi Kunci</button>
+        </form>
+        <div id="import-result" class="result-box hidden"></div>
+      </article>
+    </section>
+
+    <section id="panel-activate" class="tab-panel hidden" data-panel="activate">
+      <h2>Activate Akun</h2>
+      <article class="card">
+        <form id="form-activate" class="stack-form">
+          <label>
+            User ID (pilih akun lokal atau ketik baru)
+            <input id="activate-user-id" name="user_id" type="text" list="local-accounts-datalist" required placeholder="mis. alice">
+            <datalist id="local-accounts-datalist"></datalist>
+          </label>
+          <label>
+            Profil CKKS
+            <select id="activate-profile" name="profile"></select>
+          </label>
+          <p id="activate-key-note" class="hint-text">Masukkan User ID untuk memeriksa ketersediaan kunci lokal.</p>
+          <div class="btn-group">
+            <button type="submit" data-action="activate">Aktifkan Akun</button>
+            <button type="button" id="btn-goto-import" data-action="goto-import">Impor Kunci Lama</button>
+          </div>
+        </form>
+        <div id="activate-result" class="result-box hidden"></div>
+      </article>
+    </section>
+
+    <section id="panel-balance-topup" class="tab-panel hidden" data-panel="balance-topup">
+      <h2>CheckBalance &amp; Topup</h2>
+      <div class="grid-two">
+        <article class="card">
+          <h3>Cek Saldo Akun Aktif</h3>
+          <p class="hint-text">Mengambil ciphertext saldo dari server lalu mendekripsinya di klien.</p>
+          <button type="button" id="btn-check-balance" data-action="check-balance">Cek Saldo</button>
+          <div id="balance-result" class="result-box hidden"></div>
+        </article>
+
+        <article class="card">
+          <h3>Topup Saldo</h3>
+          <form id="form-topup" class="stack-form">
+            <label>
+              Nominal Topup (mendukung desimal)
+              <input id="topup-amount" name="amount" type="number" step="any" min="0" required placeholder="mis. 100000 atau 12500.75">
+            </label>
+            <button type="submit" data-action="topup">Enkripsi &amp; Kirim Topup</button>
+          </form>
+          <div id="topup-result" class="result-box hidden"></div>
+        </article>
+      </div>
+    </section>
+
+    <section id="panel-transact" class="tab-panel hidden" data-panel="transact">
+      <h2>Transact (Pembelian Terenkripsi)</h2>
+      <article class="card">
+        <div class="card-header">
+          <h3>Formulir Transaksi</h3>
+          <button type="button" id="btn-reload-catalog" data-action="reload-catalog">Muat Ulang Katalog</button>
+        </div>
+        <form id="form-transact" class="stack-form">
+          <label>
+            Produk
+            <select id="transact-product" name="product_id" required></select>
+          </label>
+          <label>
+            Kuantitas
+            <input id="transact-quantity" name="quantity" type="number" step="any" min="0" required placeholder="mis. 2">
+          </label>
+          <label>
+            Kode Diskon (Opsional)
+            <select id="transact-discount" name="discount_code"></select>
+          </label>
+          <button type="submit" data-action="transact">Enkripsi &amp; Proses Transaksi</button>
+        </form>
+        <div id="transact-result" class="result-box hidden"></div>
+      </article>
+    </section>
+
+    <section id="panel-transactions" class="tab-panel hidden" data-panel="transactions">
+      <h2>GetTransact (Riwayat Transaksi)</h2>
+      <article class="card">
+        <div class="card-header">
+          <h3>Daftar Riwayat Akun Aktif</h3>
+          <button type="button" id="btn-load-transactions" data-action="load-transactions">Muat Riwayat</button>
+        </div>
+        <div id="transactions-result" class="result-box hidden"></div>
+      </article>
+    </section>
+
+    <section id="panel-inspect" class="tab-panel hidden" data-panel="inspect">
+      <h2>Inspeksi (Log Dekripsi Mentah &amp; Uji Lintas Kunci U03)</h2>
+
+      <article class="card">
+        <h3>Uji Dekripsi Lintas Kunci (U03)</h3>
+        <form id="form-inspect-decrypt" class="stack-form">
+          <label>
+            Akun Pemilik Kunci Pemecah
+            <select id="inspect-user-select" required></select>
+          </label>
+          <label>
+            Ciphertext Base64
+            <textarea id="inspect-ct-b64" rows="4" required placeholder="Tempel Base64 ciphertext dari akun lain atau operasi sebelumnya"></textarea>
+          </label>
+          <label>
+            Jumlah Slot Ditampilkan
+            <input id="inspect-slots" type="number" min="1" max="16" value="3">
+          </label>
+          <button type="submit" data-action="inspect-decrypt">Dekripsi dengan Kunci Terpilih</button>
+        </form>
+        <div id="inspect-decrypt-result" class="result-box hidden"></div>
+      </article>
+
+      <article class="card">
+        <div class="card-header">
+          <h3>Log Dekripsi Mentah (raw_decryptions.jsonl)</h3>
+          <div class="btn-group">
+            <select id="raw-log-filter" aria-label="Filter log dekripsi">
+              <option value="active">Akun Aktif</option>
+              <option value="all">Semua Akun</option>
+            </select>
+            <button type="button" id="btn-refresh-raw-log" data-action="refresh-raw-log">Refresh Log</button>
+            <button type="button" id="btn-download-raw-log" data-action="download-raw-log">Unduh raw_decryptions.jsonl</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table id="raw-log-table" class="data-table">
+            <thead>
+              <tr>
+                <th>Waktu</th>
+                <th>User</th>
+                <th>Profil</th>
+                <th>Operasi</th>
+                <th>ID Transaksi</th>
+                <th>Raw Value / Slots</th>
+                <th>Negatif</th>
+                <th>Peringatan</th>
+              </tr>
+            </thead>
+            <tbody id="raw-log-tbody"></tbody>
+          </table>
+        </div>
+      </article>
+    </section>
+  </main>
+
   <script src="/static/app.js"></script>
 </body>
 </html>

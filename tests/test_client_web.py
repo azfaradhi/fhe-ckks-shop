@@ -447,3 +447,46 @@ def test_partial_metadata_failure_via_web(tmp_path):
         assert txs[0]["metadata"]["recovery_ok"] is True
         assert txs[1]["metadata"]["recovery_ok"] is False
         assert txs[1]["bill"]["ok"] is True
+
+
+def test_frontend_markup_and_js_offline_contract(tmp_path):
+    client, _ = _make_web_client(tmp_path)
+    with client:
+        html = client.get("/").text
+        js = client.get("/static/app.js").text
+        css = client.get("/static/styles.css").text
+
+        # Semantic structure and all 6 tabs present
+        for tab in ("accounts", "activate", "balance-topup", "transact", "transactions", "inspect"):
+            assert f'data-tab="{tab}"' in html
+            assert f'data-panel="{tab}"' in html
+
+        # No inline styles and no external CDN URLs (100% offline)
+        assert 'style="' not in html
+        assert "http://" not in html and "https://" not in html
+        assert "http://" not in css and "https://" not in css
+
+        # Required functional endpoints and safe DOM rendering in app.js
+        assert "renderCipherPair" in js
+        assert "Saldo tidak mencukupi (saldo negatif)" in js
+        assert "Belum ada riwayat transaksi untuk akun ini." in js
+        assert ".innerHTML" not in js
+        for endpoint in (
+            "/local/status",
+            "/local/catalog",
+            "/local/accounts/use",
+            "/local/keys/keygen",
+            "/local/keys/validate",
+            "/local/keys/export",
+            "/local/keys/download",
+            "/local/keys/import",
+            "/local/activate",
+            "/local/balance",
+            "/local/topup",
+            "/local/transact",
+            "/local/transactions",
+            "/local/inspect/decrypt",
+            "/local/raw-log",
+            "/local/raw-log/download",
+        ):
+            assert endpoint in js
