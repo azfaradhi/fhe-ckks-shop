@@ -3,8 +3,6 @@ import {
   handleExportText,
   handleImportSubmit,
   handleKeygenSubmit,
-  handleUseAccount,
-  loadCatalog,
   refreshStatus,
   syncImportModeVisibility,
   updateActivateKeyNote,
@@ -14,12 +12,15 @@ import { handleDownloadRawLog, handleInspectDecryptSubmit, loadRawLog } from "./
 import {
   handleActivateSubmit,
   handleCheckBalance,
-  handleLoadTransactions,
   handleTopupInput,
   handleTopupKeydown,
   handleTopupSubmit,
-  handleTransactSubmit,
 } from "./services.js";
+import {
+  handleLoadTransactions,
+  handleTransactSubmit,
+  loadCatalog,
+} from "./shop.js";
 import { state } from "./state.js";
 
 export function switchTab(tabName) {
@@ -53,10 +54,6 @@ export function bindEvents() {
   document.getElementById("btn-refresh-accounts").addEventListener("click", (e) =>
     withBusy(e.currentTarget, "Loading...", refreshStatus)
   );
-  document.getElementById("quick-account-select").addEventListener("change", (e) => {
-    const uid = e.target.value;
-    if (uid) handleUseAccount(uid, null);
-  });
 
   document.getElementById("form-keygen").addEventListener("submit", handleKeygenSubmit);
   for (const btn of document.querySelectorAll('[data-action="download-key"]')) {

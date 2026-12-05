@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#f6f6f3">
+  <meta name="theme-color" content="#ffffff">
   <title>CKKS Shop</title>
   <link rel="stylesheet" href="/static/styles.css">
 </head>
@@ -22,10 +22,6 @@
             <span id="active-account-label">---</span>
             <span id="active-profile-badge" class="badge badge-neutral hidden">Profile -</span>
           </div>
-        </div>
-        <div class="status-item">
-          <label for="quick-account-select" class="status-label">Switch Account</label>
-          <select id="quick-account-select" aria-label="Select active account"></select>
         </div>
         <div class="status-actions">
           <button id="btn-refresh-status" type="button" data-action="refresh-status">Refresh</button>
@@ -69,7 +65,7 @@
                 <th>Profile</th>
                 <th>Key Folder</th>
                 <th>Activation</th>
-                <th>Status</th>
+                <th>Login Status</th>
                 <th>Actions</th>
               </tr>
             </thead>
@@ -194,7 +190,7 @@
       <div class="grid-two">
         <article class="card">
           <h3>Current Balance</h3>
-          <p class="hint-text">Check the balance of the active account.</p>
+          <p class="hint-text">Check the balance of the logged-in account.</p>
           <div class="action-row">
             <button type="button" id="btn-check-balance" class="btn-primary" data-action="check-balance">Check Balance</button>
           </div>
@@ -286,7 +282,7 @@
           <h3>Decryption Log</h3>
           <div class="btn-group">
             <select id="raw-log-filter" aria-label="Filter decryption log">
-              <option value="active">Active Account</option>
+              <option value="active">Logged-in Account</option>
               <option value="all">All Accounts</option>
             </select>
             <button type="button" id="btn-refresh-raw-log" data-action="refresh-raw-log">Refresh</button>

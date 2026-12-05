@@ -258,6 +258,8 @@ def create_client_app(
         response = await call_next(request)
         if is_local_api:
             response.headers["Cache-Control"] = "no-store"
+        elif request.url.path == "/" or request.url.path.startswith("/static/"):
+            response.headers["Cache-Control"] = "no-cache"
         return response
 
     app.add_middleware(

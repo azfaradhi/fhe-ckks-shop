@@ -1,5 +1,5 @@
 import { apiJson, downloadBlob } from "./api.js";
-import { arrayBufferToBase64, clearNode, copyText, el, formatNumber, showBanner, withBusy } from "./dom.js";
+import { arrayBufferToBase64, clearNode, copyText, el, showBanner, withBusy } from "./dom.js";
 import { clearAccountScopedResults, getAccountsList, getActiveAccountObj, state } from "./state.js";
 
 export function populateProfileSelect(selectEl, preserveValue) {
@@ -70,30 +70,6 @@ export function renderStatusAndAccounts() {
     profileBadge.classList.add("hidden");
   }
 
-  // Quick account switcher in top bar
-  const quickSelect = document.getElementById("quick-account-select");
-  clearNode(quickSelect);
-  if (accounts.length === 0) {
-    quickSelect.appendChild(el("option", { value: "", text: "(No accounts)" }));
-    quickSelect.disabled = true;
-  } else {
-    quickSelect.disabled = false;
-    if (!activeObj) {
-      quickSelect.appendChild(el("option", { value: "", text: "-- Select account --" }));
-    }
-    for (const acc of accounts) {
-      quickSelect.appendChild(
-        el("option", {
-          value: acc.user_id,
-          text: `${acc.user_id} (Profile ${acc.profile})`,
-        })
-      );
-    }
-    if (activeObj) {
-      quickSelect.value = activeObj.user_id;
-    }
-  }
-
   // Profile dropdowns
   populateProfileSelect(document.getElementById("keygen-profile"), true);
   populateProfileSelect(document.getElementById("activate-profile"), true);
@@ -139,7 +115,7 @@ export function renderStatusAndAccounts() {
     for (const acc of accounts) {
       const btnUse = el("button", {
         type: "button",
-        text: acc.is_active ? "Active" : "Set Active",
+        text: acc.is_active ? "Logged in" : "Log in",
         disabled: acc.is_active,
         onClick: () => handleUseAccount(acc.user_id, btnUse),
       });
@@ -157,7 +133,7 @@ export function renderStatusAndAccounts() {
           el("td", null, [
             el("span", {
               className: acc.is_active ? "badge badge-ok" : "badge badge-neutral",
-              text: acc.is_active ? "Active" : "Inactive",
+              text: acc.is_active ? "Logged in" : "Logged out",
             }),
           ]),
           el("td", null, [el("div", { className: "btn-group" }, [btnUse, btnVal])]),
@@ -181,45 +157,6 @@ export async function refreshStatus() {
   }
 }
 
-export async function loadCatalog() {
-  const prodSelect = document.getElementById("transact-product");
-  const discSelect = document.getElementById("transact-discount");
-  try {
-    state.catalog = await apiJson("/local/catalog");
-    clearNode(prodSelect);
-    for (const p of state.catalog.products || []) {
-      prodSelect.appendChild(
-        el("option", {
-          value: p.product_id,
-          text: `${p.product_id}: ${p.name} (Rp ${formatNumber(Number(p.price))})`,
-        })
-      );
-    }
-    clearNode(discSelect);
-    discSelect.appendChild(el("option", { value: "", text: "No Promo" }));
-    for (const d of state.catalog.discounts || []) {
-      const parts = [];
-      if (d.percent) parts.push(`${Math.round(Number(d.percent) * 100)}% off`);
-      if (d.fixed) parts.push(`${formatNumber(Number(d.fixed))} off`);
-      const desc = parts.length > 0 ? ` (${parts.join(" + ")})` : "";
-      discSelect.appendChild(
-        el("option", {
-          value: d.code,
-          text: `${d.code}${desc}`,
-        })
-      );
-    }
-  } catch (err) {
-    clearNode(prodSelect);
-    prodSelect.appendChild(el("option", { value: "", text: "(Catalog unavailable - server unreachable)" }));
-    clearNode(discSelect);
-    discSelect.appendChild(el("option", { value: "", text: "No Promo" }));
-    if (state.activeTab === "transact") {
-      showBanner("err", err.message);
-    }
-  }
-}
-
 export async function handleUseAccount(userId, btn) {
   if (!userId) return;
   try {
@@ -230,7 +167,7 @@ export async function handleUseAccount(userId, btn) {
       });
       clearAccountScopedResults();
       await refreshStatus();
-      showBanner("ok", `Switched active account to '${userId}'.`);
+      showBanner("ok", `Logged in as '${userId}'.`);
     });
   } catch (err) {
     showBanner("err", err.message);

@@ -121,7 +121,7 @@ export function renderCipherPair(opts) {
   ]);
 
   const rightChildren = [
-    el("span", { className: "cipher-col-label", text: opts.rightLabel || "Decrypted (Client)" }),
+    el("span", { className: "cipher-col-label", text: opts.rightLabel || "Decrypted" }),
   ];
 
   if (opts.errorText) {

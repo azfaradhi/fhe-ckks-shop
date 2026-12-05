@@ -63,7 +63,7 @@ export async function loadRawLog() {
       el("tr", null, [
         el("td", {
           colspan: "8",
-          text: "No active account. Select an active account or switch the filter to 'All Accounts'.",
+          text: "No account is logged in. Select an account or switch the filter to 'All Accounts'.",
         }),
       ])
     );
