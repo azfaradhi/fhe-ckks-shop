@@ -114,6 +114,7 @@ export function renderCipherPair(opts) {
     el("div", { className: "btn-group" }, [
       el("button", {
         type: "button",
+        className: "sw-btn sw-btn-default sw-btn-sm",
         text: "Copy Full Base64",
         onClick: () => copyText(ctB64, opts.title || "Ciphertext Base64"),
       }),

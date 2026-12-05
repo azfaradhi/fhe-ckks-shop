@@ -60,6 +60,9 @@ def test_static_assets_and_security_headers_and_guards(tmp_path):
     with client:
         for path in (
             "/",
+            "/static/theme/tokens.css",
+            "/static/theme/grid.css",
+            "/static/theme/components.css",
             "/static/styles.css",
             "/static/js/app.js",
             "/static/js/state.js",
@@ -67,6 +70,7 @@ def test_static_assets_and_security_headers_and_guards(tmp_path):
             "/static/js/api.js",
             "/static/js/accounts.js",
             "/static/js/services.js",
+            "/static/js/shop.js",
             "/static/js/inspect.js",
         ):
             resp = client.get(path)
@@ -118,6 +122,17 @@ def test_static_assets_and_security_headers_and_guards(tmp_path):
         )
         assert too_big.status_code == 413
         assert too_big.headers.get("cache-control") == "no-store"
+
+
+def test_account_ui_distinguishes_login_status_from_server_activation(tmp_path):
+    client, _ = _make_web_client(tmp_path)
+    with client:
+        page = client.get("/").text
+        accounts_js = client.get("/static/js/accounts.js").text
+
+    assert "<th>Login Status</th>" in page
+    assert 'text: acc.is_active ? "Logged in" : "Log in"' in accounts_js
+    assert 'text: acc.is_active ? "Logged in" : "Logged out"' in accounts_js
 
 
 def test_local_status_profiles_and_server_unreachable(tmp_path):
@@ -468,13 +483,17 @@ def test_frontend_markup_and_js_offline_contract(tmp_path):
         assert client.get("/static/app.js").status_code == 404
 
         js_modules = {}
-        for mod in ("app.js", "state.js", "dom.js", "api.js", "accounts.js", "services.js", "inspect.js"):
+        for mod in ("app.js", "state.js", "dom.js", "api.js", "accounts.js", "services.js", "shop.js", "inspect.js"):
             resp = client.get(f"/static/js/{mod}")
             assert resp.status_code == 200
             assert "javascript" in resp.headers.get("content-type", "")
             js_modules[mod] = resp.text
 
         all_js = "\n".join(js_modules.values())
+
+        shop_js = js_modules["shop.js"]
+        assert "value: p.product_id" in shop_js
+        assert "text: `${p.name} (Rp ${formatNumber(Number(p.price))})`" in shop_js
 
         # Semantic structure and all 6 tabs present
         for tab in ("accounts", "activate", "balance-topup", "transact", "transactions", "inspect"):
@@ -490,7 +509,7 @@ def test_frontend_markup_and_js_offline_contract(tmp_path):
         # Required functional endpoints and safe DOM rendering across js modules
         assert "renderCipherPair" in js_modules["dom.js"]
         assert "Insufficient balance (negative balance)" in js_modules["dom.js"]
-        assert "No transaction history for this account yet." in js_modules["services.js"]
+        assert "No transaction history for this account yet." in js_modules["shop.js"]
         assert ".innerHTML" not in all_js
         # Activate must clear previous account results before refreshing status
         svc_js = js_modules["services.js"]

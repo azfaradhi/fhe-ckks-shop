@@ -44,10 +44,10 @@ export function renderStatusAndAccounts() {
   const badge = document.getElementById("server-status-badge");
   if (badge) {
     if (st.server_reachable) {
-      badge.className = "badge badge-ok";
+      badge.className = "sw-badge sw-badge-solid";
       badge.textContent = "Connected";
     } else {
-      badge.className = "badge badge-err";
+      badge.className = "sw-badge sw-badge-accent";
       badge.textContent = "Server unreachable";
     }
   }
@@ -115,12 +115,14 @@ export function renderStatusAndAccounts() {
     for (const acc of accounts) {
       const btnUse = el("button", {
         type: "button",
+        className: acc.is_active ? "sw-btn sw-btn-default sw-btn-sm" : "sw-btn sw-btn-primary sw-btn-sm",
         text: acc.is_active ? "Logged in" : "Log in",
         disabled: acc.is_active,
         onClick: () => handleUseAccount(acc.user_id, btnUse),
       });
       const btnVal = el("button", {
         type: "button",
+        className: "sw-btn sw-btn-default sw-btn-sm",
         text: "Validate Keys",
         onClick: () => handleValidateKeys(acc.user_id, btnVal),
       });
@@ -132,7 +134,7 @@ export function renderStatusAndAccounts() {
           el("td", { text: acc.activated ? "Activated" : "Not activated" }),
           el("td", null, [
             el("span", {
-              className: acc.is_active ? "badge badge-ok" : "badge badge-neutral",
+              className: acc.is_active ? "sw-badge sw-badge-solid" : "sw-badge sw-badge-quiet",
               text: acc.is_active ? "Logged in" : "Logged out",
             }),
           ]),
@@ -187,7 +189,7 @@ export async function handleValidateKeys(userId, btn) {
     box.classList.remove("hidden");
     box.appendChild(
       el("div", {
-        className: "badge badge-ok",
+        className: "sw-badge sw-badge-solid",
         text: `Key validation for '${res.user_id}' (Profile ${res.profile}) passed: pk/sk and rk/sk are consistent.`,
       })
     );
@@ -308,7 +310,7 @@ export async function handleExportText(includeSecret, btn) {
     for (const name of order) {
       const content = res.texts[name];
       if (content === undefined) continue;
-      const ta = el("textarea", { rows: name === "params.json" ? "5" : "3", readonly: "" });
+      const ta = el("textarea", { className: "sw-input sw-tabular", rows: name === "params.json" ? "5" : "3", readonly: "" });
       ta.value = content;
       box.appendChild(
         el("div", { className: "export-block" }, [
@@ -316,6 +318,7 @@ export async function handleExportText(includeSecret, btn) {
             el("strong", { className: "mono", text: `${res.user_id} / ${name}` }),
             el("button", {
               type: "button",
+              className: "sw-btn sw-btn-default sw-btn-sm",
               text: `Copy ${name}`,
               onClick: () => copyText(content, name),
             }),
@@ -402,7 +405,7 @@ export async function handleImportSubmit(ev) {
     box.classList.remove("hidden");
     box.appendChild(
       el("div", {
-        className: "badge badge-ok",
+        className: "sw-badge sw-badge-solid",
         text: `Keys for '${res.user_id}' (Profile ${res.profile}) imported and validated.`,
       })
     );
