@@ -210,7 +210,7 @@ def verify_key_pair_consistency(bundle: KeyBundle) -> None:
         )
 
 
-# Parse, structurally validate, and optionally cryptographically verify a 4-file key bundle.
+# Parse, structurally validate, and cryptographically verify a 4-file key bundle.
 def load_and_validate_bundle(
     *,
     params_text: str,

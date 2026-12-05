@@ -58,7 +58,17 @@ def _make_zip_b64(entries: dict[str, str | bytes]) -> str:
 def test_static_assets_and_security_headers_and_guards(tmp_path):
     client, _ = _make_web_client(tmp_path)
     with client:
-        for path in ("/", "/static/app.js", "/static/styles.css"):
+        for path in (
+            "/",
+            "/static/styles.css",
+            "/static/js/app.js",
+            "/static/js/state.js",
+            "/static/js/dom.js",
+            "/static/js/api.js",
+            "/static/js/accounts.js",
+            "/static/js/services.js",
+            "/static/js/inspect.js",
+        ):
             resp = client.get(path)
             assert resp.status_code == 200
             assert resp.text.strip()
@@ -453,8 +463,18 @@ def test_frontend_markup_and_js_offline_contract(tmp_path):
     client, _ = _make_web_client(tmp_path)
     with client:
         html = client.get("/").text
-        js = client.get("/static/app.js").text
         css = client.get("/static/styles.css").text
+        assert '<script type="module" src="/static/js/app.js"></script>' in html
+        assert client.get("/static/app.js").status_code == 404
+
+        js_modules = {}
+        for mod in ("app.js", "state.js", "dom.js", "api.js", "accounts.js", "services.js", "inspect.js"):
+            resp = client.get(f"/static/js/{mod}")
+            assert resp.status_code == 200
+            assert "javascript" in resp.headers.get("content-type", "")
+            js_modules[mod] = resp.text
+
+        all_js = "\n".join(js_modules.values())
 
         # Semantic structure and all 6 tabs present
         for tab in ("accounts", "activate", "balance-topup", "transact", "transactions", "inspect"):
@@ -465,23 +485,26 @@ def test_frontend_markup_and_js_offline_contract(tmp_path):
         assert 'style="' not in html
         assert "http://" not in html and "https://" not in html
         assert "http://" not in css and "https://" not in css
+        assert "http://" not in all_js and "https://" not in all_js
 
-        # Required functional endpoints and safe DOM rendering in app.js
-        assert "renderCipherPair" in js
-        assert "Saldo tidak mencukupi (saldo negatif)" in js
-        assert "Belum ada riwayat transaksi untuk akun ini." in js
-        assert ".innerHTML" not in js
+        # Required functional endpoints and safe DOM rendering across js modules
+        assert "renderCipherPair" in js_modules["dom.js"]
+        assert "Insufficient balance (negative balance)" in js_modules["dom.js"]
+        assert "No transaction history for this account yet." in js_modules["services.js"]
+        assert ".innerHTML" not in all_js
         # Activate must clear previous account results before refreshing status
-        act_idx = js.index("async function handleActivateSubmit")
-        act_end = js.index("async function handleCheckBalance")
-        act_fn = js[act_idx:act_end]
+        svc_js = js_modules["services.js"]
+        act_idx = svc_js.index("async function handleActivateSubmit")
+        act_end = svc_js.index("async function handleCheckBalance")
+        act_fn = svc_js[act_idx:act_end]
         assert "clearAccountScopedResults();" in act_fn
         assert act_fn.index("clearAccountScopedResults();") < act_fn.index("await refreshStatus();")
 
         # Raw log active filter must not leak all accounts when no active account is selected
-        log_idx = js.index("async function loadRawLog")
-        log_end = js.index("async function handleDownloadRawLog")
-        log_fn = js[log_idx:log_end]
+        insp_js = js_modules["inspect.js"]
+        log_idx = insp_js.index("async function loadRawLog")
+        log_end = insp_js.index("async function handleDownloadRawLog")
+        log_fn = insp_js[log_idx:log_end]
         assert 'filterMode === "active" && !activeObj' in log_fn
         for endpoint in (
             "/local/status",
@@ -501,7 +524,7 @@ def test_frontend_markup_and_js_offline_contract(tmp_path):
             "/local/raw-log",
             "/local/raw-log/download",
         ):
-            assert endpoint in js
+            assert endpoint in all_js
 
 
 def test_review_fixes_security_zip_edges_and_nonfinite_inspect(tmp_path):
