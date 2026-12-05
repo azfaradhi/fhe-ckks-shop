@@ -344,6 +344,40 @@ def test_api_client_error_mapping_and_config_validation():
             api.get_info()
 
 
+def test_web_config_loopback_and_port_validation(monkeypatch):
+    default_cfg = ClientConfig()
+    assert default_cfg.web_host == "127.0.0.1"
+    assert default_cfg.web_port == 8001
+
+    for ok_host in ("127.0.0.1", "localhost", "::1"):
+        cfg = ClientConfig(web_host=ok_host, web_port=8080)
+        assert cfg.web_host == ok_host
+        assert cfg.web_port == 8080
+
+    for bad_host in ("0.0.0.0", "192.168.1.10", "example.com", "", "   "):
+        with pytest.raises(ClientConfigError):
+            ClientConfig(web_host=bad_host)
+
+    for bad_port in (0, -1, 65536, True, "8001"):
+        with pytest.raises(ClientConfigError):
+            ClientConfig(web_port=bad_port)  # type: ignore[arg-type]
+
+    monkeypatch.setenv("CLIENT_WEB_HOST", "localhost")
+    monkeypatch.setenv("CLIENT_WEB_PORT", "9123")
+    env_cfg = ClientConfig.from_env()
+    assert env_cfg.web_host == "localhost"
+    assert env_cfg.web_port == 9123
+
+    monkeypatch.setenv("CLIENT_WEB_HOST", "0.0.0.0")
+    with pytest.raises(ClientConfigError):
+        ClientConfig.from_env()
+
+    monkeypatch.setenv("CLIENT_WEB_HOST", "127.0.0.1")
+    monkeypatch.setenv("CLIENT_WEB_PORT", "not-an-int")
+    with pytest.raises(ClientConfigError):
+        ClientConfig.from_env()
+
+
 def test_cli_validate_keys_raw_log_ct_file_and_arg_errors(tmp_path, capsys):
     from client.cli import main
 
