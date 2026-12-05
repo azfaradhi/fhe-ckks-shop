@@ -471,6 +471,18 @@ def test_frontend_markup_and_js_offline_contract(tmp_path):
         assert "Saldo tidak mencukupi (saldo negatif)" in js
         assert "Belum ada riwayat transaksi untuk akun ini." in js
         assert ".innerHTML" not in js
+        # Activate must clear previous account results before refreshing status
+        act_idx = js.index("async function handleActivateSubmit")
+        act_end = js.index("async function handleCheckBalance")
+        act_fn = js[act_idx:act_end]
+        assert "clearAccountScopedResults();" in act_fn
+        assert act_fn.index("clearAccountScopedResults();") < act_fn.index("await refreshStatus();")
+
+        # Raw log active filter must not leak all accounts when no active account is selected
+        log_idx = js.index("async function loadRawLog")
+        log_end = js.index("async function handleDownloadRawLog")
+        log_fn = js[log_idx:log_end]
+        assert 'filterMode === "active" && !activeObj' in log_fn
         for endpoint in (
             "/local/status",
             "/local/catalog",
@@ -490,3 +502,148 @@ def test_frontend_markup_and_js_offline_contract(tmp_path):
             "/local/raw-log/download",
         ):
             assert endpoint in js
+
+
+def test_review_fixes_security_zip_edges_and_nonfinite_inspect(tmp_path):
+    import tenseal.sealapi as seal
+    from common import ckks
+
+    client, service = _make_web_client(tmp_path)
+    with client:
+        # Valid localhost and IPv6 loopback Host + Origin
+        r_local = client.post(
+            "/local/keys/keygen",
+            json={"user_id": "alice", "profile": "A"},
+            headers={"Host": "localhost:8001", "Origin": "http://localhost:8001"},
+        )
+        assert r_local.status_code == 200
+
+        r_v6 = client.get("/local/status", headers={"Host": "[::1]:8001"})
+        assert r_v6.status_code == 200
+        r_v6_post = client.post(
+            "/local/accounts/use",
+            json={"user_id": "alice"},
+            headers={"Host": "[::1]:8001", "Origin": "http://[::1]:8001"},
+        )
+        assert r_v6_post.status_code == 200
+
+        # Malformed Origin headers must return 403 (never 500) with Cache-Control: no-store
+        for bad_origin in (
+            "http://127.0.0.1:99999",
+            "http://127.0.0.1:abc",
+            "http://[::1",
+            "http://127.0.0.1:0",
+        ):
+            r_bad_o = client.post(
+                "/local/accounts/use",
+                json={"user_id": "alice"},
+                headers={"Origin": bad_origin},
+            )
+            assert r_bad_o.status_code == 403
+            assert r_bad_o.headers.get("cache-control") == "no-store"
+
+        # StrictBool and type validation must return 400 without echoing values
+        r_bool_amt = client.post("/local/topup", json={"amount": True})
+        assert r_bool_amt.status_code == 400
+        r_str_confirm = client.post(
+            "/local/keys/download",
+            json={"user_id": "alice", "target": "secret.key", "confirm_secret": "yes"},
+        )
+        assert r_str_confirm.status_code == 400
+        assert "yes" not in r_str_confirm.text
+
+        exported_texts = client.post(
+            "/local/keys/export", json={"user_id": "alice", "include_secret": True}
+        ).json()["texts"]
+
+        # Corrupt ZIP member CRC / deflate bytes must return 400 (never 500)
+        buf = io.BytesIO()
+        with zipfile.ZipFile(buf, "w", compression=zipfile.ZIP_DEFLATED) as zf:
+            for k, v in exported_texts.items():
+                zf.writestr(k, v)
+        corrupt_zip = bytearray(buf.getvalue())
+        # Corrupt compressed bytes of the member payload while keeping ZIP structure openable
+        idx = corrupt_zip.find(b"params.json")
+        corrupt_zip[idx + len(b"params.json") + 2] ^= 0xFF
+        r_corrupt = client.post(
+            "/local/keys/import",
+            json={
+                "user_id": "corrupt_u",
+                "zip_b64": base64.b64encode(bytes(corrupt_zip)).decode("ascii"),
+            },
+        )
+        assert r_corrupt.status_code == 400
+
+        # Symlink inside ZIP must return 400
+        sym_buf = io.BytesIO()
+        with zipfile.ZipFile(sym_buf, "w") as zf:
+            for k, v in exported_texts.items():
+                zf.writestr(k, v)
+            zi = zipfile.ZipInfo("link_secret")
+            zi.create_system = 3
+            zi.external_attr = (0o120777 << 16)
+            zf.writestr(zi, "/etc/passwd")
+        r_sym = client.post(
+            "/local/keys/import",
+            json={
+                "user_id": "sym_u",
+                "zip_b64": base64.b64encode(sym_buf.getvalue()).decode("ascii"),
+            },
+        )
+        assert r_sym.status_code == 400
+
+        # Nested too deep (a/b/params.json) and split folders must return 400
+        r_deep = client.post(
+            "/local/keys/import",
+            json={
+                "user_id": "deep_u",
+                "zip_b64": _make_zip_b64({f"a/b/{k}": v for k, v in exported_texts.items()}),
+            },
+        )
+        assert r_deep.status_code == 400
+
+        split_entries = {
+            "f1/params.json": exported_texts["params.json"],
+            "f2/secret.key": exported_texts["secret.key"],
+            "f2/public.key": exported_texts["public.key"],
+            "f2/relin.key": exported_texts["relin.key"],
+        }
+        r_split = client.post(
+            "/local/keys/import",
+            json={"user_id": "split_u", "zip_b64": _make_zip_b64(split_entries)},
+        )
+        assert r_split.status_code == 400
+
+        # Benign __MACOSX resource entries are ignored
+        mac_entries = {**exported_texts, "__MACOSX/._params.json": "junk"}
+        r_mac = client.post(
+            "/local/keys/import",
+            json={"user_id": "mac_u", "zip_b64": _make_zip_b64(mac_entries)},
+        )
+        assert r_mac.status_code == 200
+
+        # Non-finite CKKS decryption output in /local/inspect/decrypt must return 200 decrypted=False (never 500)
+        bundle = service.keystore.load_account_bundle("alice")
+        enc = seal.CKKSEncoder(bundle.context)
+        encryptor = seal.Encryptor(bundle.context, bundle.public_key)
+        pt = seal.Plaintext()
+        enc.encode(1.0, bundle.profile.scale, pt)
+        ct = seal.Ciphertext()
+        encryptor.encrypt(pt, ct)
+        ct.scale = 1e-320  # Forces overflow to inf on decode
+        inf_ct_b64 = ckks.b64encode(ckks.to_bytes(ct))
+
+        r_inf = client.post(
+            "/local/inspect/decrypt",
+            json={"user_id": "alice", "ct_b64": inf_ct_b64, "slots": 3},
+        )
+        assert r_inf.status_code == 200
+        body_inf = r_inf.json()
+        assert body_inf["decrypted"] is False
+        assert body_inf["error"]
+        # Raw log remains strict valid JSON (no NaN/Infinity tokens)
+        raw_text = client.get("/local/raw-log/download").text
+        assert "Infinity" not in raw_text and "NaN" not in raw_text
+        for line in raw_text.splitlines():
+            if line.strip():
+                json.loads(line)

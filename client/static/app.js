@@ -726,6 +726,7 @@ async function handleActivateSubmit(ev) {
         isNegative: res.balance.is_negative,
       })
     );
+    clearAccountScopedResults();
     await refreshStatus();
     showBanner("ok", `Akun '${res.user_id}' berhasil diaktifkan.`);
   } catch (err) {
@@ -1031,12 +1032,25 @@ async function handleInspectDecryptSubmit(ev) {
 async function loadRawLog() {
   const filterMode = document.getElementById("raw-log-filter").value;
   const activeObj = getActiveAccountObj();
+  const tbody = document.getElementById("raw-log-tbody");
+  if (filterMode === "active" && !activeObj) {
+    clearNode(tbody);
+    tbody.appendChild(
+      el("tr", null, [
+        el("td", {
+          colspan: "8",
+          text: "Belum ada akun aktif. Pilih akun aktif atau ganti filter ke 'Semua Akun'.",
+        }),
+      ])
+    );
+    return;
+  }
+
   let url = "/local/raw-log?limit=100";
   if (filterMode === "active" && activeObj) {
     url += `&user_id=${encodeURIComponent(activeObj.user_id)}`;
   }
 
-  const tbody = document.getElementById("raw-log-tbody");
   try {
     const res = await apiJson(url);
     clearNode(tbody);

@@ -98,7 +98,7 @@ class ClientService:
             "is_negative": is_negative,
             "recovery_warnings": recovery_warnings or [],
         }
-        line = json.dumps(entry, ensure_ascii=False) + "\n"
+        line = json.dumps(entry, ensure_ascii=False, allow_nan=False) + "\n"
         with self.keystore.lock():
             flags = os.O_WRONLY | os.O_CREAT | os.O_APPEND
             fd = os.open(self.raw_log_path, flags, 0o600)
@@ -554,6 +554,25 @@ class ClientService:
                 "profile": bundle.profile.name,
                 "decrypted": False,
                 "error": str(exc),
+                "slots": [],
+                "scalar": None,
+                "ct_snippet": snippet,
+            }
+
+        if any(not math.isfinite(val) for val in raw_slots):
+            err_msg = "hasil dekripsi mengandung nilai non-finite (inf/nan)"
+            self._append_raw_log(
+                user_id=user_id,
+                profile=bundle.profile.name,
+                operation="inspect",
+                raw_slots=[],
+                recovery_warnings=[err_msg],
+            )
+            return {
+                "user_id": user_id,
+                "profile": bundle.profile.name,
+                "decrypted": False,
+                "error": err_msg,
                 "slots": [],
                 "scalar": None,
                 "ct_snippet": snippet,

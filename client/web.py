@@ -3,6 +3,7 @@ from __future__ import annotations
 import io
 import threading
 import zipfile
+import zlib
 from contextlib import asynccontextmanager
 from pathlib import Path, PurePosixPath
 from typing import Any
@@ -94,17 +95,21 @@ class InspectDecryptRequest(StrictBody):
 
 
 def _is_valid_loopback_origin(origin: str, request_port: int | None) -> bool:
-    parsed = urlparse(origin)
+    try:
+        parsed = urlparse(origin)
+        hostname = parsed.hostname
+        origin_port = parsed.port if parsed.port is not None else 80
+    except ValueError:
+        return False
     if parsed.scheme != "http":
         return False
-    if parsed.hostname not in ALLOWED_LOOPBACK_HOSTS:
+    if hostname not in ALLOWED_LOOPBACK_HOSTS:
         return False
     if parsed.username is not None or parsed.password is not None:
         return False
     if parsed.path not in ("", "/") or parsed.params or parsed.query or parsed.fragment:
         return False
-    origin_port = parsed.port or 80
-    expected_port = request_port or 80
+    expected_port = request_port if request_port is not None else 80
     return origin_port == expected_port
 
 
@@ -158,15 +163,20 @@ def _extract_zip_key_texts(zip_b64: str) -> dict[str, str]:
                 raise ClientValidationError(f"berkas kunci duplikat di arsip ZIP: {basename}")
 
             chunks: list[bytes] = []
-            with zf.open(info, "r") as member:
-                while True:
-                    chunk = member.read(65536)
-                    if not chunk:
-                        break
-                    total_bytes += len(chunk)
-                    if total_bytes > MAX_ZIP_EXTRACT_BYTES:
-                        raise ClientValidationError("ukuran ekstrak arsip ZIP melebihi batas 64 MiB")
-                    chunks.append(chunk)
+            try:
+                with zf.open(info, "r") as member:
+                    while True:
+                        chunk = member.read(65536)
+                        if not chunk:
+                            break
+                        total_bytes += len(chunk)
+                        if total_bytes > MAX_ZIP_EXTRACT_BYTES:
+                            raise ClientValidationError("ukuran ekstrak arsip ZIP melebihi batas 64 MiB")
+                        chunks.append(chunk)
+            except (zipfile.BadZipFile, zlib.error, EOFError, RuntimeError, NotImplementedError) as exc:
+                raise ClientValidationError(
+                    "berkas di dalam arsip ZIP rusak, terenkripsi, atau kompresinya tidak didukung"
+                ) from exc
 
             try:
                 extracted[basename] = b"".join(chunks).decode("utf-8")
