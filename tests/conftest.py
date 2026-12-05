@@ -34,10 +34,10 @@ def http(db_path):
 
 @pytest.fixture
 def record():
-    def write(scenario, profile_name, inputs, steps, expected, actual):
+    def write(scenario, profile_name, inputs, steps, expected, actual, examples=None):
         RESULTS.mkdir(parents=True, exist_ok=True)
         path = Path(RESULTS) / f"{scenario}_profil_{profile_name}.json"
-        path.write_text(json.dumps({
+        payload = {
             "skenario": scenario,
             "profil": profile_name,
             "lingkungan": {"python": platform.python_version(), "tenseal": tenseal.__version__,
@@ -46,5 +46,8 @@ def record():
             "langkah": steps,
             "diharapkan": expected,
             "aktual": actual,
-        }, indent=2, ensure_ascii=False), encoding="utf-8")
+        }
+        if examples is not None:
+            payload["contoh_json"] = examples
+        path.write_text(json.dumps(payload, indent=2, ensure_ascii=False), encoding="utf-8")
     return write

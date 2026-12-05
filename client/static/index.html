@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#ffffff">
+  <title>CKKS Shop</title>
+  <link rel="stylesheet" href="/static/theme/tokens.css">
+  <link rel="stylesheet" href="/static/theme/grid.css">
+  <link rel="stylesheet" href="/static/theme/components.css">
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+  <header id="top-bar" class="sw-nav top-bar">
+    <div class="sw-page top-bar-inner">
+      <div class="top-bar-brand">
+        <h1 class="sw-h3">CKKS Shop</h1>
+        <p class="sw-body sw-muted subtitle">Wallet and online shopping with local encryption</p>
+      </div>
+
+      <div class="top-bar-status">
+        <div class="status-item">
+          <span class="sw-meta-caps sw-muted">Account</span>
+          <div class="status-account-row">
+            <span id="active-account-label" class="sw-tabular">---</span>
+            <span id="active-profile-badge" class="sw-badge sw-badge-quiet hidden">Profile -</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <section id="global-banner" class="banner hidden" role="status" aria-live="polite">
+    <div class="sw-page banner-inner">
+      <span id="global-banner-text"></span>
+      <button id="btn-close-banner" type="button" class="sw-btn sw-btn-default sw-btn-sm" data-action="close-banner">Close</button>
+    </div>
+  </section>
+
+  <nav id="tab-nav" class="tab-nav" aria-label="Main navigation">
+    <div class="sw-page tab-nav-inner">
+      <button type="button" class="tab-btn active" data-tab="accounts">Accounts &amp; Keys</button>
+      <button type="button" class="tab-btn" data-tab="activate">Activate</button>
+      <button type="button" class="tab-btn" data-tab="balance-topup">Balance &amp; Top Up</button>
+      <button type="button" class="tab-btn" data-tab="transact">Shop</button>
+      <button type="button" class="tab-btn" data-tab="transactions">History</button>
+      <button type="button" class="tab-btn" data-tab="inspect">Diagnostics</button>
+    </div>
+  </nav>
+
+  <main id="app-main" class="sw-page app-main">
+    <section id="panel-accounts" class="tab-panel sw-flow-loose" data-panel="accounts">
+      <h2 class="sw-h2 section-heading">Accounts &amp; Keys</h2>
+
+      <article class="sw-card sw-card-boxed">
+        <div class="sw-card-header">
+          <h3 class="sw-card-title">Accounts</h3>
+        </div>
+        <div class="table-wrap">
+          <table id="accounts-table" class="data-table sw-tabular">
+            <thead>
+              <tr>
+                <th>User ID</th>
+                <th>Profile</th>
+                <th>Key Folder</th>
+                <th>Activation</th>
+                <th>Login Status</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="accounts-tbody"></tbody>
+          </table>
+        </div>
+        <div id="account-validate-result" class="result-box hidden"></div>
+      </article>
+
+      <div class="sw-grid">
+        <article class="sw-card sw-card-boxed sw-col-6">
+          <div class="sw-card-header">
+            <h3 class="sw-card-title">Create New Keys</h3>
+          </div>
+          <form id="form-keygen" class="stack-form">
+            <label class="sw-field">
+              <span class="sw-label">User ID</span>
+              <input id="keygen-user-id" class="sw-input" name="user_id" type="text" required placeholder="e.g. alice">
+            </label>
+            <label class="sw-field">
+              <span class="sw-label">Encryption Profile</span>
+              <select id="keygen-profile" class="sw-input" name="profile"></select>
+            </label>
+            <div>
+              <button type="submit" class="sw-btn sw-btn-primary" data-action="keygen">Create Keys</button>
+            </div>
+          </form>
+          <div id="keygen-result" class="result-box hidden"></div>
+        </article>
+
+        <article class="sw-card sw-card-boxed sw-col-6">
+          <div class="sw-card-header">
+            <h3 class="sw-card-title">Export Keys</h3>
+          </div>
+          <div class="stack-form">
+            <label class="sw-field">
+              <span class="sw-label">Account</span>
+              <select id="export-user-select" class="sw-input"></select>
+            </label>
+            <div class="btn-group">
+              <button type="button" id="btn-dl-zip" class="sw-btn sw-btn-default sw-btn-sm" data-action="download-key" data-target="keys.zip">Download All (.zip)</button>
+              <button type="button" id="btn-dl-params" class="sw-btn sw-btn-default sw-btn-sm" data-action="download-key" data-target="params.json">params.json</button>
+              <button type="button" id="btn-dl-public" class="sw-btn sw-btn-default sw-btn-sm" data-action="download-key" data-target="public.key">public.key</button>
+              <button type="button" id="btn-dl-relin" class="sw-btn sw-btn-default sw-btn-sm" data-action="download-key" data-target="relin.key">relin.key</button>
+              <button type="button" id="btn-dl-secret" class="sw-btn sw-btn-sm btn-danger" data-action="download-key" data-target="secret.key">secret.key</button>
+            </div>
+            <div class="btn-group">
+              <button type="button" id="btn-show-public-keys" class="sw-btn sw-btn-default sw-btn-sm" data-action="export-public">View Public Keys</button>
+              <button type="button" id="btn-show-secret-key" class="sw-btn sw-btn-sm btn-danger" data-action="export-secret">View Secret Key</button>
+            </div>
+          </div>
+          <div id="export-result" class="result-box hidden"></div>
+        </article>
+      </div>
+
+      <article class="sw-card sw-card-boxed">
+        <div class="sw-card-header">
+          <h3 class="sw-card-title">Import Keys</h3>
+        </div>
+        <form id="form-import" class="stack-form stack-form-wide">
+          <label class="sw-field field-narrow">
+            <span class="sw-label">User ID</span>
+            <input id="import-user-id" class="sw-input" name="user_id" type="text" required placeholder="e.g. alice">
+          </label>
+
+          <fieldset class="mode-fieldset">
+            <legend class="sw-meta-caps">Import Source</legend>
+            <label class="inline-label">
+              <input type="radio" name="import_mode" value="files" checked> Four Files
+            </label>
+            <label class="inline-label">
+              <input type="radio" name="import_mode" value="zip"> .zip Archive
+            </label>
+            <label class="inline-label">
+              <input type="radio" name="import_mode" value="paste"> Paste Text
+            </label>
+          </fieldset>
+
+          <div id="import-mode-files" class="import-section import-grid">
+            <label class="sw-field"><span class="sw-label">params.json</span> <input id="imp-file-params" class="sw-input file-input" type="file" accept=".json,application/json"></label>
+            <label class="sw-field"><span class="sw-label">secret.key</span> <input id="imp-file-secret" class="sw-input file-input" type="file"></label>
+            <label class="sw-field"><span class="sw-label">public.key</span> <input id="imp-file-public" class="sw-input file-input" type="file"></label>
+            <label class="sw-field"><span class="sw-label">relin.key</span> <input id="imp-file-relin" class="sw-input file-input" type="file"></label>
+          </div>
+
+          <div id="import-mode-zip" class="import-section hidden">
+            <label class="sw-field field-narrow"><span class="sw-label">Archive File (.zip)</span> <input id="imp-file-zip" class="sw-input file-input" type="file" accept=".zip,application/zip"></label>
+          </div>
+
+          <div id="import-mode-paste" class="import-section import-grid hidden">
+            <label class="sw-field"><span class="sw-label">params.json</span> <textarea id="imp-text-params" class="sw-input sw-tabular" rows="4" placeholder="Paste params.json content"></textarea></label>
+            <label class="sw-field"><span class="sw-label">secret.key</span> <textarea id="imp-text-secret" class="sw-input sw-tabular" rows="4" placeholder="Paste secret.key content"></textarea></label>
+            <label class="sw-field"><span class="sw-label">public.key</span> <textarea id="imp-text-public" class="sw-input sw-tabular" rows="4" placeholder="Paste public.key content"></textarea></label>
+            <label class="sw-field"><span class="sw-label">relin.key</span> <textarea id="imp-text-relin" class="sw-input sw-tabular" rows="4" placeholder="Paste relin.key content"></textarea></label>
+          </div>
+
+          <div>
+            <button type="submit" class="sw-btn sw-btn-primary" data-action="import-keys">Import Keys</button>
+          </div>
+        </form>
+        <div id="import-result" class="result-box hidden"></div>
+      </article>
+    </section>
+
+    <section id="panel-activate" class="tab-panel sw-flow-loose hidden" data-panel="activate">
+      <h2 class="sw-h2 section-heading">Activate Account</h2>
+      <article class="sw-card sw-card-boxed">
+        <form id="form-activate" class="stack-form">
+          <label class="sw-field">
+            <span class="sw-label">User ID</span>
+            <input id="activate-user-id" class="sw-input" name="user_id" type="text" list="local-accounts-datalist" required placeholder="Select or enter user ID">
+            <datalist id="local-accounts-datalist"></datalist>
+          </label>
+          <label class="sw-field">
+            <span class="sw-label">Encryption Profile</span>
+            <select id="activate-profile" class="sw-input" name="profile"></select>
+          </label>
+          <p id="activate-key-note" class="sw-hint hint-text">Enter a user ID to check local keys.</p>
+          <div class="btn-group">
+            <button type="submit" class="sw-btn sw-btn-primary" data-action="activate">Activate</button>
+            <button type="button" id="btn-goto-import" class="sw-btn sw-btn-default" data-action="goto-import">Import Existing Keys</button>
+          </div>
+        </form>
+        <div id="activate-result" class="result-box hidden"></div>
+      </article>
+    </section>
+
+    <section id="panel-balance-topup" class="tab-panel sw-flow-loose hidden" data-panel="balance-topup">
+      <h2 class="sw-h2 section-heading">Balance &amp; Top Up</h2>
+      <div class="sw-grid">
+        <article class="sw-card sw-card-boxed sw-col-6">
+          <div class="sw-card-header">
+            <h3 class="sw-card-title">Current Balance</h3>
+          </div>
+          <p class="sw-hint hint-text">Check the balance of the logged-in account.</p>
+          <div class="action-row">
+            <button type="button" id="btn-check-balance" class="sw-btn sw-btn-primary" data-action="check-balance">Check Balance</button>
+          </div>
+          <div id="balance-result" class="result-box hidden"></div>
+        </article>
+
+        <article class="sw-card sw-card-boxed sw-col-6">
+          <div class="sw-card-header">
+            <h3 class="sw-card-title">Top Up Balance</h3>
+          </div>
+          <form id="form-topup" class="stack-form">
+            <label class="sw-field">
+              <span class="sw-label">Amount</span>
+              <input id="topup-amount" class="sw-input sw-tabular" name="amount" type="text" inputmode="decimal" autocomplete="off" required placeholder="e.g. 50.000">
+            </label>
+            <div>
+              <button type="submit" class="sw-btn sw-btn-primary" data-action="topup">Top Up</button>
+            </div>
+          </form>
+          <div id="topup-result" class="result-box hidden"></div>
+        </article>
+      </div>
+    </section>
+
+    <section id="panel-transact" class="tab-panel sw-flow-loose hidden" data-panel="transact">
+      <h2 class="sw-h2 section-heading">Shop</h2>
+      <article class="sw-card sw-card-boxed">
+        <div class="sw-card-header">
+          <h3 class="sw-card-title">New Order</h3>
+          <button type="button" id="btn-reload-catalog" class="sw-btn sw-btn-default sw-btn-sm" data-action="reload-catalog">Reload Catalog</button>
+        </div>
+        <form id="form-transact" class="stack-form">
+          <label class="sw-field">
+            <span class="sw-label">Product</span>
+            <select id="transact-product" class="sw-input" name="product_id" required></select>
+          </label>
+          <label class="sw-field">
+            <span class="sw-label">Quantity</span>
+            <input id="transact-quantity" class="sw-input sw-tabular" name="quantity" type="number" step="any" min="0" required placeholder="e.g. 2">
+          </label>
+          <label class="sw-field">
+            <span class="sw-label">Promo Code (Optional)</span>
+            <select id="transact-discount" class="sw-input" name="discount_code"></select>
+          </label>
+          <div>
+            <button type="submit" class="sw-btn sw-btn-primary" data-action="transact">Place Order</button>
+          </div>
+        </form>
+        <div id="transact-result" class="result-box hidden"></div>
+      </article>
+    </section>
+
+    <section id="panel-transactions" class="tab-panel sw-flow-loose hidden" data-panel="transactions">
+      <h2 class="sw-h2 section-heading">Transaction History</h2>
+      <article class="sw-card sw-card-boxed">
+        <div class="sw-card-header">
+          <h3 class="sw-card-title">Transactions</h3>
+          <button type="button" id="btn-load-transactions" class="sw-btn sw-btn-primary" data-action="load-transactions">Load History</button>
+        </div>
+        <div id="transactions-result" class="result-box hidden"></div>
+      </article>
+    </section>
+
+    <section id="panel-inspect" class="tab-panel sw-flow-loose hidden" data-panel="inspect">
+      <h2 class="sw-h2 section-heading">Diagnostics &amp; Logs</h2>
+
+      <article class="sw-card sw-card-boxed">
+        <div class="sw-card-header">
+          <h3 class="sw-card-title">Manual Decryption</h3>
+        </div>
+        <form id="form-inspect-decrypt" class="stack-form">
+          <label class="sw-field">
+            <span class="sw-label">Key Account</span>
+            <select id="inspect-user-select" class="sw-input" required></select>
+          </label>
+          <label class="sw-field">
+            <span class="sw-label">Ciphertext (Base64)</span>
+            <textarea id="inspect-ct-b64" class="sw-input sw-tabular" rows="4" required placeholder="Paste ciphertext here"></textarea>
+          </label>
+          <label class="sw-field field-slots">
+            <span class="sw-label">Slots to Show</span>
+            <input id="inspect-slots" class="sw-input sw-tabular" type="number" min="1" max="16" value="3">
+          </label>
+          <div>
+            <button type="submit" class="sw-btn sw-btn-primary" data-action="inspect-decrypt">Decrypt</button>
+          </div>
+        </form>
+        <div id="inspect-decrypt-result" class="result-box hidden"></div>
+      </article>
+
+      <article class="sw-card sw-card-boxed">
+        <div class="sw-card-header">
+          <h3 class="sw-card-title">Decryption Log</h3>
+          <div class="btn-group">
+            <select id="raw-log-filter" class="sw-input select-inline" aria-label="Filter decryption log">
+              <option value="active">Logged-in Account</option>
+              <option value="all">All Accounts</option>
+            </select>
+            <button type="button" id="btn-refresh-raw-log" class="sw-btn sw-btn-default sw-btn-sm" data-action="refresh-raw-log">Refresh</button>
+            <button type="button" id="btn-download-raw-log" class="sw-btn sw-btn-default sw-btn-sm" data-action="download-raw-log">Download Log (.jsonl)</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table id="raw-log-table" class="data-table sw-tabular">
+            <thead>
+              <tr>
+                <th>Time</th>
+                <th>User</th>
+                <th>Profile</th>
+                <th>Operation</th>
+                <th>Transaction ID</th>
+                <th>Raw Value</th>
+                <th>Negative Balance</th>
+                <th>Notes</th>
+              </tr>
+            </thead>
+            <tbody id="raw-log-tbody"></tbody>
+          </table>
+        </div>
+      </article>
+    </section>
+  </main>
+
+  <script type="module" src="/static/js/app.js"></script>
+</body>
+</html>

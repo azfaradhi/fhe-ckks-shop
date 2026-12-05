@@ -91,6 +91,8 @@ Server berjalan di `http://127.0.0.1:8000`. Dokumentasi interaktif ada di `/docs
 
 Belum tersedia.
 
+GUI dibuat menggunakan template dari `https://github.com/rampstackco/swiss-style-theme`.
+
 ## Kontrak REST API
 
 | Layanan | Metode dan path |
