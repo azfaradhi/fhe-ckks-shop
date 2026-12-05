@@ -1,0 +1,449 @@
+import base64
+import io
+import json
+import zipfile
+
+import httpx
+import pytest
+from fastapi.testclient import TestClient
+
+from client.api_client import ApiClient
+from client.config import ClientConfig
+from client.crypto import CKKSCipher, KEY_FILE_NAMES, generate_key_bundle
+from client.keystore import KeyStore
+from client.service import ClientService
+from client.web import create_client_app
+from server.app import create_app
+
+
+def _make_web_client(tmp_path, *, transport: httpx.BaseTransport | None = None, db_path=None):
+    cfg = ClientConfig(
+        server_url="http://127.0.0.1:8000",
+        data_dir=tmp_path / "client_data",
+    )
+    if transport is None:
+        server_app = create_app(db_path=db_path or (tmp_path / "shop.db"))
+        server_client = TestClient(server_app, raise_server_exceptions=False)
+
+        def forward(request: httpx.Request) -> httpx.Response:
+            path = request.url.raw_path.decode("ascii")
+            resp = server_client.request(
+                request.method,
+                path,
+                content=request.content,
+                headers=dict(request.headers),
+            )
+            return httpx.Response(
+                status_code=resp.status_code,
+                headers=resp.headers,
+                content=resp.content,
+            )
+
+        transport = httpx.MockTransport(forward)
+    api = ApiClient(cfg, transport=transport)
+    ks = KeyStore(cfg.data_dir)
+    service = ClientService(cfg, keystore=ks, api_client=api)
+    app = create_client_app(cfg, service=service)
+    return TestClient(app, base_url="http://127.0.0.1:8001"), service
+
+
+def _make_zip_b64(entries: dict[str, str | bytes]) -> str:
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w", compression=zipfile.ZIP_DEFLATED) as zf:
+        for name, data in entries.items():
+            zf.writestr(name, data)
+    return base64.b64encode(buf.getvalue()).decode("ascii")
+
+
+def test_static_assets_and_security_headers_and_guards(tmp_path):
+    client, _ = _make_web_client(tmp_path)
+    with client:
+        for path in ("/", "/static/app.js", "/static/styles.css"):
+            resp = client.get(path)
+            assert resp.status_code == 200
+            assert resp.text.strip()
+
+        status_resp = client.get("/local/status")
+        assert status_resp.status_code == 200
+        assert status_resp.headers.get("cache-control") == "no-store"
+
+        # TrustedHostMiddleware rejects non-loopback Host header
+        bad_host = client.get("/local/status", headers={"Host": "evil.example"})
+        assert bad_host.status_code == 400
+
+        # Origin middleware rejects cross-origin POST to /local/*
+        bad_origin = client.post(
+            "/local/keys/keygen",
+            json={"user_id": "alice", "profile": "A"},
+            headers={"Origin": "https://evil.example"},
+        )
+        assert bad_origin.status_code == 403
+        assert bad_origin.headers.get("cache-control") == "no-store"
+
+        # Different localhost port origin is also rejected
+        wrong_port_origin = client.post(
+            "/local/keys/keygen",
+            json={"user_id": "alice", "profile": "A"},
+            headers={"Origin": "http://127.0.0.1:9999"},
+        )
+        assert wrong_port_origin.status_code == 403
+
+        # Matching loopback origin is allowed
+        ok_origin = client.post(
+            "/local/keys/keygen",
+            json={"user_id": "alice", "profile": "A"},
+            headers={"Origin": "http://127.0.0.1:8001"},
+        )
+        assert ok_origin.status_code == 200
+        assert ok_origin.headers.get("cache-control") == "no-store"
+
+        # Oversized Content-Length (> 32 MiB) is rejected
+        too_big = client.post(
+            "/local/keys/import",
+            content=b"{}",
+            headers={
+                "Content-Type": "application/json",
+                "Content-Length": str(33 * 1024 * 1024),
+            },
+        )
+        assert too_big.status_code == 413
+        assert too_big.headers.get("cache-control") == "no-store"
+
+
+def test_local_status_profiles_and_server_unreachable(tmp_path):
+    client_up, _ = _make_web_client(tmp_path / "up")
+    with client_up:
+        resp = client_up.get("/local/status")
+        assert resp.status_code == 200
+        body = resp.json()
+        assert body["server_reachable"] is True
+        assert body["server_url"] == "http://127.0.0.1:8000"
+        assert body["server_error"] is None
+        assert body["server_info"]["library"] == "TenSEAL"
+        assert "A" in body["profiles"] and "B" in body["profiles"]
+        for prof in body["profiles"].values():
+            assert set(prof.keys()) == {
+                "poly_modulus_degree",
+                "coeff_mod_bit_sizes",
+                "scale_bits",
+                "slot_count",
+            }
+            assert isinstance(prof["coeff_mod_bit_sizes"], list)
+        assert body["id_tolerance"] == 0.01
+        assert body["negative_threshold"] == -0.01
+
+    def dead_handler(request: httpx.Request) -> httpx.Response:
+        raise httpx.ConnectError("connection refused")
+
+    client_down, _ = _make_web_client(
+        tmp_path / "down", transport=httpx.MockTransport(dead_handler)
+    )
+    with client_down:
+        resp = client_down.get("/local/status")
+        assert resp.status_code == 200
+        body = resp.json()
+        assert body["server_reachable"] is False
+        assert body["server_info"] is None
+        assert "server tidak dapat dihubungi" in body["server_error"]
+
+        cat_resp = client_down.get("/local/catalog")
+        assert cat_resp.status_code == 503
+        assert cat_resp.json()["error"] == "server tidak dapat dihubungi"
+        assert cat_resp.headers.get("cache-control") == "no-store"
+
+
+def test_key_lifecycle_export_download_and_zip_import_validation(tmp_path):
+    client, _ = _make_web_client(tmp_path)
+    with client:
+        # Keygen + 409 conflict + overwrite backup
+        r_gen = client.post("/local/keys/keygen", json={"user_id": "alice", "profile": "A"})
+        assert r_gen.status_code == 200
+        assert r_gen.json()["profile"] == "A"
+
+        r_conflict = client.post("/local/keys/keygen", json={"user_id": "alice", "profile": "A"})
+        assert r_conflict.status_code == 409
+        assert r_conflict.json()["code"] == "key_conflict"
+
+        r_overwrite = client.post(
+            "/local/keys/keygen",
+            json={"user_id": "alice", "profile": "A", "overwrite": True},
+        )
+        assert r_overwrite.status_code == 200
+        assert "backup_dir" in r_overwrite.json()
+
+        # Validate
+        r_val = client.post("/local/keys/validate", json={"user_id": "alice"})
+        assert r_val.status_code == 200
+        assert r_val.json()["valid"] is True
+
+        # Export hides secret.key unless include_secret=true
+        r_exp_pub = client.post(
+            "/local/keys/export", json={"user_id": "alice", "include_secret": False}
+        )
+        assert r_exp_pub.status_code == 200
+        assert r_exp_pub.json()["secret_included"] is False
+        assert "secret.key" not in r_exp_pub.json()["texts"]
+
+        r_exp_sec = client.post(
+            "/local/keys/export", json={"user_id": "alice", "include_secret": True}
+        )
+        assert r_exp_sec.status_code == 200
+        assert r_exp_sec.json()["secret_included"] is True
+        exported_texts = r_exp_sec.json()["texts"]
+        assert set(exported_texts.keys()) == set(KEY_FILE_NAMES)
+
+        # Download guards: reject secret.key & keys.zip without confirm_secret=true
+        for guarded in ("secret.key", "keys.zip"):
+            r_deny = client.post(
+                "/local/keys/download",
+                json={"user_id": "alice", "target": guarded, "confirm_secret": False},
+            )
+            assert r_deny.status_code == 400
+            assert r_deny.headers.get("cache-control") == "no-store"
+
+        # Reject invalid target / path traversal
+        for bad_target in ("../secret.key", "evil.txt", "/etc/passwd", "keys/alice/secret.key"):
+            r_bad = client.post(
+                "/local/keys/download",
+                json={"user_id": "alice", "target": bad_target, "confirm_secret": True},
+            )
+            assert r_bad.status_code == 400
+
+        # Download single public file without confirm_secret
+        r_pub_dl = client.post(
+            "/local/keys/download",
+            json={"user_id": "alice", "target": "params.json", "confirm_secret": False},
+        )
+        assert r_pub_dl.status_code == 200
+        assert r_pub_dl.headers.get("cache-control") == "no-store"
+        assert "alice_params.json" in r_pub_dl.headers.get("content-disposition", "")
+        assert json.loads(r_pub_dl.text)["profile"] == "A"
+
+        # Download secret.key with confirm_secret=true
+        r_sec_dl = client.post(
+            "/local/keys/download",
+            json={"user_id": "alice", "target": "secret.key", "confirm_secret": True},
+        )
+        assert r_sec_dl.status_code == 200
+        assert r_sec_dl.text == exported_texts["secret.key"]
+
+        # Download keys.zip with confirm_secret=true
+        r_zip_dl = client.post(
+            "/local/keys/download",
+            json={"user_id": "alice", "target": "keys.zip", "confirm_secret": True},
+        )
+        assert r_zip_dl.status_code == 200
+        assert r_zip_dl.headers.get("content-type", "").startswith("application/zip")
+        assert r_zip_dl.headers.get("cache-control") == "no-store"
+        with zipfile.ZipFile(io.BytesIO(r_zip_dl.content), "r") as zf:
+            assert set(zf.namelist()) == set(KEY_FILE_NAMES)
+
+        # Import via texts
+        r_imp_txt = client.post(
+            "/local/keys/import",
+            json={"user_id": "alice_txt", "texts": exported_texts},
+        )
+        assert r_imp_txt.status_code == 200
+        assert r_imp_txt.json()["profile"] == "A"
+
+        # Import via downloaded keys.zip
+        zip_b64 = base64.b64encode(r_zip_dl.content).decode("ascii")
+        r_imp_zip = client.post(
+            "/local/keys/import",
+            json={"user_id": "alice_zip", "zip_b64": zip_b64},
+        )
+        assert r_imp_zip.status_code == 200
+        assert r_imp_zip.json()["profile"] == "A"
+
+        # Import via single subfolder zip
+        sub_zip_b64 = _make_zip_b64({f"bundle/{k}": v for k, v in exported_texts.items()})
+        r_imp_sub = client.post(
+            "/local/keys/import",
+            json={"user_id": "alice_sub", "zip_b64": sub_zip_b64},
+        )
+        assert r_imp_sub.status_code == 200
+
+        # Import rejects conflict without overwrite
+        r_imp_conflict = client.post(
+            "/local/keys/import",
+            json={"user_id": "alice_zip", "zip_b64": zip_b64, "overwrite": False},
+        )
+        assert r_imp_conflict.status_code == 409
+        assert r_imp_conflict.json()["code"] == "key_conflict"
+
+        # Reject corrupted zip
+        r_bad_zip = client.post(
+            "/local/keys/import",
+            json={
+                "user_id": "bad1",
+                "zip_b64": base64.b64encode(b"not a zip").decode("ascii"),
+            },
+        )
+        assert r_bad_zip.status_code == 400
+
+        # Reject zip-slip traversal entry
+        slip_entries = {**exported_texts, "../evil.txt": "pwn"}
+        r_slip = client.post(
+            "/local/keys/import",
+            json={"user_id": "bad2", "zip_b64": _make_zip_b64(slip_entries)},
+        )
+        assert r_slip.status_code == 400
+
+        # Reject inconsistent key pair
+        other_texts = generate_key_bundle("A").to_file_texts()
+        bad_pair = {**exported_texts, "secret.key": other_texts["secret.key"]}
+        r_bad_pair = client.post(
+            "/local/keys/import",
+            json={"user_id": "bad3", "texts": bad_pair},
+        )
+        assert r_bad_pair.status_code == 400
+
+        # Reject missing both texts & zip_b64, or providing both
+        r_neither = client.post("/local/keys/import", json={"user_id": "bad4"})
+        assert r_neither.status_code == 400
+        r_both = client.post(
+            "/local/keys/import",
+            json={"user_id": "bad5", "texts": exported_texts, "zip_b64": zip_b64},
+        )
+        assert r_both.status_code == 400
+
+
+def test_five_services_errors_inspect_and_raw_log_via_web(tmp_path):
+    client, _ = _make_web_client(tmp_path)
+    with client:
+        # Catalog works
+        r_cat = client.get("/local/catalog")
+        assert r_cat.status_code == 200
+        assert len(r_cat.json()["products"]) >= 1
+
+        # Activate auto-generates keys and returns zero balance
+        r_act = client.post("/local/activate", json={"user_id": "alice", "profile": "A"})
+        assert r_act.status_code == 200
+        assert abs(r_act.json()["balance"]["raw_value"]) < 0.05
+
+        # Duplicate activate -> 409
+        r_dup = client.post("/local/activate", json={"user_id": "alice"})
+        assert r_dup.status_code == 409
+
+        # Empty transactions
+        r_empty = client.get("/local/transactions")
+        assert r_empty.status_code == 200
+        assert r_empty.json()["count"] == 0
+        assert r_empty.json()["transactions"] == []
+
+        # Topup + invalid topup (400)
+        r_bad_topup = client.post("/local/topup", json={"amount": -100})
+        assert r_bad_topup.status_code == 400
+
+        r_top = client.post("/local/topup", json={"amount": 100000})
+        assert r_top.status_code == 200
+        assert abs(r_top.json()["balance"]["raw_value"] - 100000.0) < 0.1
+
+        # Transact reference case: P001 qty=2 KOMBO -> bill 22000, balance 78000
+        r_tx = client.post(
+            "/local/transact",
+            json={"product_id": "P001", "quantity": 2, "discount_code": "KOMBO"},
+        )
+        assert r_tx.status_code == 200
+        assert abs(r_tx.json()["bill"]["raw_value"] - 22000.0) < 0.1
+        assert abs(r_tx.json()["balance"]["raw_value"] - 78000.0) < 0.1
+
+        # Check balance
+        r_bal = client.get("/local/balance")
+        assert r_bal.status_code == 200
+        assert abs(r_bal.json()["balance"]["raw_value"] - 78000.0) < 0.1
+        alice_ct = r_bal.json()["balance"]["ct_b64"]
+
+        # Transactions list
+        r_hist = client.get("/local/transactions")
+        assert r_hist.status_code == 200
+        assert r_hist.json()["count"] == 1
+        assert r_hist.json()["transactions"][0]["metadata"]["product_id"] == "P001"
+        assert r_hist.json()["transactions"][0]["metadata"]["discount_code"] == "KOMBO"
+
+        # Switch active account + unactivated 404
+        client.post("/local/keys/keygen", json={"user_id": "bob", "profile": "A"})
+        r_use = client.post("/local/accounts/use", json={"user_id": "bob"})
+        assert r_use.status_code == 200
+        assert r_use.json()["is_active"] is True
+
+        r_404 = client.get("/local/balance")
+        assert r_404.status_code == 404
+
+        # Unknown local account -> 404
+        r_no_local = client.get("/local/balance", params={"user_id": "nobody"})
+        assert r_no_local.status_code == 404
+
+        # Inspect cross-key decrypt (bob decrypts alice's balance_ct)
+        r_ins = client.post(
+            "/local/inspect/decrypt",
+            json={"user_id": "bob", "ct_b64": alice_ct, "slots": 3},
+        )
+        assert r_ins.status_code == 200
+        assert r_ins.json()["decrypted"] is True
+        assert abs(r_ins.json()["scalar"] - 78000.0) > 1000.0
+
+        # Raw log & download JSONL
+        r_log = client.get("/local/raw-log", params={"user_id": "alice", "limit": 2})
+        assert r_log.status_code == 200
+        assert r_log.json()["count"] == 2
+        assert all(e["user_id"] == "alice" for e in r_log.json()["entries"])
+
+        r_log_dl = client.get("/local/raw-log/download")
+        assert r_log_dl.status_code == 200
+        assert r_log_dl.headers.get("cache-control") == "no-store"
+        assert "raw_decryptions.jsonl" in r_log_dl.headers.get("content-disposition", "")
+        lines = [json.loads(line) for line in r_log_dl.text.splitlines() if line.strip()]
+        assert len(lines) >= 4
+
+
+def test_partial_metadata_failure_via_web(tmp_path):
+    bundle = generate_key_bundle("A")
+    valid_bill_ct = CKKSCipher.encrypt_scalar(bundle, 12500.0)
+    valid_meta_ct = CKKSCipher.encrypt_vector(bundle, [1.0, 1.0, 0.0])
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.url.path == "/api/catalog":
+            return httpx.Response(
+                200,
+                json={
+                    "products": [
+                        {"product_id": "P001", "numeric_id": 1, "name": "Kopi", "price": 12500}
+                    ],
+                    "discounts": [],
+                },
+            )
+        if request.url.path == "/api/transactions":
+            return httpx.Response(
+                200,
+                json={
+                    "user_id": "alice",
+                    "transactions": [
+                        {
+                            "transaction_id": "tx-ok",
+                            "created_at": "2026-12-05T00:00:00Z",
+                            "bill_ct": valid_bill_ct,
+                            "metadata_ct": valid_meta_ct,
+                        },
+                        {
+                            "transaction_id": "tx-bad",
+                            "created_at": "2026-12-05T00:01:00Z",
+                            "bill_ct": valid_bill_ct,
+                            "metadata_ct": "not-valid-base64!!!",
+                        },
+                    ],
+                },
+            )
+        return httpx.Response(404, json={"error": "not found"})
+
+    client, service = _make_web_client(tmp_path, transport=httpx.MockTransport(handler))
+    service.keystore.save_account_keys("alice", bundle, activated=True, set_active=True)
+
+    with client:
+        resp = client.get("/local/transactions", params={"user_id": "alice"})
+        assert resp.status_code == 200
+        txs = resp.json()["transactions"]
+        assert len(txs) == 2
+        assert txs[0]["metadata"]["recovery_ok"] is True
+        assert txs[1]["metadata"]["recovery_ok"] is False
+        assert txs[1]["bill"]["ok"] is True
