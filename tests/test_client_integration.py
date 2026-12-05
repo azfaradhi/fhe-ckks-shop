@@ -1,3 +1,4 @@
+import base64
 import hashlib
 import http.server
 import json
@@ -8,8 +9,11 @@ import subprocess
 import sys
 import threading
 import time
+import urllib.error
 import urllib.request
+from contextlib import contextmanager
 from pathlib import Path
+from typing import Iterator
 
 import httpx
 import pytest
@@ -23,21 +27,32 @@ def _free_port() -> int:
         return int(sock.getsockname()[1])
 
 
-def _wait_for_server(base_url: str, proc: subprocess.Popen, timeout: float = 15.0) -> None:
+def _wait_ready(url: str, proc: subprocess.Popen, label: str, timeout: float = 20.0) -> None:
     deadline = time.monotonic() + timeout
     while time.monotonic() < deadline:
         if proc.poll() is not None:
             out, err = proc.communicate(timeout=2)
-            raise RuntimeError(f"Server exited early ({proc.returncode}): {out}\n{err}")
+            raise RuntimeError(f"{label} exited early ({proc.returncode}): {out}\n{err}")
         try:
             with httpx.Client(timeout=1.0) as client:
-                resp = client.get(f"{base_url}/api/info")
+                resp = client.get(url)
                 if resp.status_code == 200:
                     return
         except httpx.RequestError:
             pass
         time.sleep(0.15)
-    raise RuntimeError(f"Server did not become ready at {base_url} within {timeout}s")
+    raise RuntimeError(f"{label} did not become ready at {url} within {timeout}s")
+
+
+def _stop_proc(proc: subprocess.Popen) -> tuple[str, str]:
+    if proc.poll() is None:
+        proc.terminate()
+        try:
+            return proc.communicate(timeout=5)
+        except subprocess.TimeoutExpired:
+            proc.kill()
+            return proc.communicate(timeout=5)
+    return proc.communicate(timeout=2)
 
 
 def _start_server(db_path: Path, port: int) -> tuple[subprocess.Popen, str]:
@@ -54,54 +69,33 @@ def _start_server(db_path: Path, port: int) -> tuple[subprocess.Popen, str]:
         text=True,
     )
     base_url = f"http://127.0.0.1:{port}"
-    _wait_for_server(base_url, proc)
+    _wait_ready(f"{base_url}/api/info", proc, "Server")
     return proc, base_url
 
 
-def _stop_server(proc: subprocess.Popen) -> None:
-    if proc.poll() is None:
-        proc.terminate()
-        try:
-            proc.wait(timeout=5)
-        except subprocess.TimeoutExpired:
-            proc.kill()
-            proc.wait(timeout=5)
-
-
-def _run_cli(
-    base_url: str,
-    data_dir: Path,
-    *args: str,
-    expect_ok: bool = True,
-    stdin_text: str | None = None,
-) -> tuple[int, dict]:
-    cmd = [
-        sys.executable,
-        "-m",
-        "client",
-        "--server-url",
-        base_url,
-        "--data-dir",
-        str(data_dir),
-        *args,
-    ]
-    res = subprocess.run(
-        cmd,
+@contextmanager
+def _run_client_web_server(server_url: str, client_dir: Path) -> Iterator[httpx.Client]:
+    port = _free_port()
+    env = os.environ.copy()
+    env["CLIENT_SERVER_URL"] = server_url
+    env["CLIENT_DATA_DIR"] = str(client_dir)
+    env["CLIENT_WEB_HOST"] = "127.0.0.1"
+    env["CLIENT_WEB_PORT"] = str(port)
+    proc = subprocess.Popen(
+        [sys.executable, "-m", "client"],
         cwd=str(ckks.ROOT),
-        input=stdin_text,
-        capture_output=True,
+        env=env,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
         text=True,
-        timeout=60,
     )
-    assert res.stdout.strip(), f"CLI produced empty stdout; stderr={res.stderr}"
-    payload = json.loads(res.stdout)
-    if expect_ok:
-        assert res.returncode == 0, f"CLI failed ({res.returncode}): {payload} | stderr={res.stderr}"
-        assert payload["ok"] is True
-    else:
-        assert res.returncode != 0
-        assert payload["ok"] is False
-    return res.returncode, payload
+    web_url = f"http://127.0.0.1:{port}"
+    try:
+        _wait_ready(f"{web_url}/local/status", proc, "Client web GUI")
+        with httpx.Client(base_url=web_url, timeout=60.0) as http:
+            yield http
+    finally:
+        _stop_proc(proc)
 
 
 @pytest.mark.parametrize("profile_name", sorted(ckks.load_profiles()))
@@ -109,125 +103,141 @@ def test_e2e_full_flow_restart_export_import_and_errors(tmp_path, profile_name):
     db_path = tmp_path / "shop.db"
     client_dir = tmp_path / "client_a"
     port = _free_port()
-    proc, base_url = _start_server(db_path, port)
+    server_proc, server_url = _start_server(db_path, port)
     try:
-        # Full reference flow: keygen -> activate -> topup 100000 -> transact P001 qty=2 KOMBO -> balance -> transactions
-        _, res = _run_cli(base_url, client_dir, "keygen", "--user", "alice", "--profile", profile_name)
-        assert res["data"]["profile"] == profile_name
+        with _run_client_web_server(server_url, client_dir) as web:
+            # Verify GUI HTML serves cleanly from the live process
+            assert web.get("/").status_code == 200
+            status = web.get("/local/status").json()
+            assert status["server_reachable"] is True
 
-        _, res = _run_cli(base_url, client_dir, "activate", "--user", "alice")
-        assert abs(res["data"]["balance"]["raw_value"] - 0.0) <= 0.05
-        assert res["data"]["balance"]["is_negative"] is False
+            # Full reference flow: keygen -> activate -> topup 100000 -> transact P001 qty=2 KOMBO -> balance -> transactions
+            r_gen = web.post("/local/keys/keygen", json={"user_id": "alice", "profile": profile_name})
+            assert r_gen.status_code == 200
+            assert r_gen.json()["profile"] == profile_name
 
-        _, res = _run_cli(base_url, client_dir, "topup", "--amount", "100000", "--user", "alice")
-        assert abs(res["data"]["balance"]["raw_value"] - 100000.0) <= 0.1
+            r_act = web.post("/local/activate", json={"user_id": "alice"})
+            assert r_act.status_code == 200
+            assert abs(r_act.json()["balance"]["raw_value"] - 0.0) <= 0.05
+            assert r_act.json()["balance"]["is_negative"] is False
 
-        _, res = _run_cli(
-            base_url,
-            client_dir,
-            "transact",
-            "--product",
-            "P001",
-            "--qty",
-            "2",
-            "--discount",
-            "KOMBO",
-            "--user",
-            "alice",
-        )
-        assert abs(res["data"]["bill"]["raw_value"] - 22000.0) <= 0.1
-        assert abs(res["data"]["balance"]["raw_value"] - 78000.0) <= 0.1
-        assert res["data"]["balance"]["is_negative"] is False
+            r_top = web.post("/local/topup", json={"amount": 100000, "user_id": "alice"})
+            assert r_top.status_code == 200
+            assert abs(r_top.json()["balance"]["raw_value"] - 100000.0) <= 0.1
 
-        _, res = _run_cli(base_url, client_dir, "balance")
-        assert abs(res["data"]["balance"]["raw_value"] - 78000.0) <= 0.1
+            r_tx = web.post(
+                "/local/transact",
+                json={
+                    "product_id": "P001",
+                    "quantity": 2,
+                    "discount_code": "KOMBO",
+                    "user_id": "alice",
+                },
+            )
+            assert r_tx.status_code == 200
+            assert abs(r_tx.json()["bill"]["raw_value"] - 22000.0) <= 0.1
+            assert abs(r_tx.json()["balance"]["raw_value"] - 78000.0) <= 0.1
+            assert r_tx.json()["balance"]["is_negative"] is False
 
-        _, res = _run_cli(base_url, client_dir, "transactions")
-        assert res["data"]["count"] == 1
-        tx = res["data"]["transactions"][0]
-        assert tx["metadata"]["recovery_ok"] is True
-        assert tx["metadata"]["product_id"] == "P001"
-        assert tx["metadata"]["quantity_rounded"] == 2
-        assert tx["metadata"]["discount_code"] == "KOMBO"
-        assert abs(tx["bill"]["raw_value"] - 22000.0) <= 0.1
+            r_bal = web.get("/local/balance")
+            assert r_bal.status_code == 200
+            assert abs(r_bal.json()["balance"]["raw_value"] - 78000.0) <= 0.1
 
-        # Negative balance & raw log verification
-        _, res = _run_cli(
-            base_url,
-            client_dir,
-            "transact",
-            "--product",
-            "P003",
-            "--qty",
-            "2",
-            "--user",
-            "alice",
-        )
-        # 78000 - (45000 * 2) = -12000
-        assert res["data"]["balance"]["is_negative"] is True
-        assert abs(res["data"]["balance"]["raw_value"] - (-12000.0)) <= 0.2
+            r_hist = web.get("/local/transactions")
+            assert r_hist.status_code == 200
+            assert r_hist.json()["count"] == 1
+            tx = r_hist.json()["transactions"][0]
+            assert tx["metadata"]["recovery_ok"] is True
+            assert tx["metadata"]["product_id"] == "P001"
+            assert tx["metadata"]["quantity_rounded"] == 2
+            assert tx["metadata"]["discount_code"] == "KOMBO"
+            assert abs(tx["bill"]["raw_value"] - 22000.0) <= 0.1
 
-        raw_log_path = client_dir / "raw_decryptions.jsonl"
-        raw_lines = [json.loads(line) for line in raw_log_path.read_text(encoding="utf-8").splitlines() if line]
-        assert any(entry["operation"] == "transact_balance" and entry["is_negative"] is True for entry in raw_lines)
+            # Negative balance: 78000 - (45000 * 2) = -12000
+            r_neg = web.post(
+                "/local/transact",
+                json={"product_id": "P003", "quantity": 2, "user_id": "alice"},
+            )
+            assert r_neg.status_code == 200
+            assert r_neg.json()["balance"]["is_negative"] is True
+            assert abs(r_neg.json()["balance"]["raw_value"] - (-12000.0)) <= 0.2
 
-        # Duplicate activate -> 409; local keys stay intact and still decrypt balance
-        _, err_409 = _run_cli(base_url, client_dir, "activate", "--user", "alice", expect_ok=False)
-        assert err_409["code"] == "HTTP_409"
-        _, res = _run_cli(base_url, client_dir, "balance", "--user", "alice")
-        assert abs(res["data"]["balance"]["raw_value"] - (-12000.0)) <= 0.2
+            raw_entries = web.get("/local/raw-log", params={"user_id": "alice"}).json()["entries"]
+            assert any(
+                e["operation"] == "transact_balance" and e["is_negative"] is True
+                for e in raw_entries
+            )
 
-        # Unactivated user -> 404
-        _run_cli(base_url, client_dir, "keygen", "--user", "ghost", "--profile", profile_name)
-        _, err_404 = _run_cli(base_url, client_dir, "balance", "--user", "ghost", expect_ok=False)
-        assert err_404["code"] == "HTTP_404"
+            # Duplicate activate -> 409; local keys stay intact and still decrypt balance
+            r_409 = web.post("/local/activate", json={"user_id": "alice"})
+            assert r_409.status_code == 409
+            r_bal_after = web.get("/local/balance", params={"user_id": "alice"})
+            assert r_bal_after.status_code == 200
+            assert abs(r_bal_after.json()["balance"]["raw_value"] - (-12000.0)) <= 0.2
+
+            # Unactivated user -> 404
+            assert web.post(
+                "/local/keys/keygen", json={"user_id": "ghost", "profile": profile_name}
+            ).status_code == 200
+            r_404 = web.get("/local/balance", params={"user_id": "ghost"})
+            assert r_404.status_code == 404
+
+            # Export keys.zip before shutdown
+            r_zip = web.post(
+                "/local/keys/download",
+                json={"user_id": "alice", "target": "keys.zip", "confirm_secret": True},
+            )
+            assert r_zip.status_code == 200
+            exported_zip_b64 = base64.b64encode(r_zip.content).decode("ascii")
     finally:
-        _stop_server(proc)
+        _stop_proc(server_proc)
 
-    # Server dead -> clean connection error without crash
-    _, err_conn = _run_cli(base_url, client_dir, "balance", "--user", "alice", expect_ok=False)
-    assert err_conn["code"] == "SERVER_UNREACHABLE"
-    assert "server tidak dapat dihubungi" in err_conn["error"]
+    # Server dead -> client web stays alive and returns 503 cleanly
+    with _run_client_web_server(server_url, client_dir) as web_offline:
+        st_down = web_offline.get("/local/status")
+        assert st_down.status_code == 200
+        assert st_down.json()["server_reachable"] is False
+        r_503 = web_offline.get("/local/balance", params={"user_id": "alice"})
+        assert r_503.status_code == 503
+        assert "server tidak dapat dihubungi" in r_503.json()["error"]
 
-    # Restart server & new client process + export/import keys into a fresh CLIENT_DATA_DIR
+    # Restart BOTH server and client processes + import keys.zip into a fresh CLIENT_DATA_DIR
     port2 = _free_port()
-    proc2, base_url2 = _start_server(db_path, port2)
+    server_proc2, server_url2 = _start_server(db_path, port2)
     try:
-        # Existing client dir still works after server restart
-        _, res = _run_cli(base_url2, client_dir, "balance", "--user", "alice")
-        assert abs(res["data"]["balance"]["raw_value"] - (-12000.0)) <= 0.2
+        # Existing client dir works after restarting both server and client
+        with _run_client_web_server(server_url2, client_dir) as web2:
+            r_bal2 = web2.get("/local/balance", params={"user_id": "alice"})
+            assert r_bal2.status_code == 200
+            assert abs(r_bal2.json()["balance"]["raw_value"] - (-12000.0)) <= 0.2
 
-        export_dir = tmp_path / "exported_keys"
-        _, exp_res = _run_cli(
-            base_url2, client_dir, "export-keys", "--user", "alice", "--out-dir", str(export_dir)
-        )
-        secret_content = (client_dir / "keys" / "alice" / "secret.key").read_text(encoding="utf-8")
-        assert secret_content not in json.dumps(exp_res)
-
+        # Brand-new client process with empty CLIENT_DATA_DIR imports keys.zip
         new_client_dir = tmp_path / "client_restored"
-        _run_cli(
-            base_url2,
-            new_client_dir,
-            "import-keys",
-            "--user",
-            "alice",
-            "--in-dir",
-            str(export_dir),
-        )
-        _, res_restored_bal = _run_cli(base_url2, new_client_dir, "balance", "--user", "alice")
-        assert abs(res_restored_bal["data"]["balance"]["raw_value"] - (-12000.0)) <= 0.2
-        _, res_restored_txs = _run_cli(base_url2, new_client_dir, "transactions", "--user", "alice")
-        assert res_restored_txs["data"]["count"] == 2
-        assert res_restored_txs["data"]["transactions"][0]["metadata"]["product_id"] == "P001"
+        with _run_client_web_server(server_url2, new_client_dir) as web_new:
+            r_imp = web_new.post(
+                "/local/keys/import",
+                json={"user_id": "alice", "zip_b64": exported_zip_b64},
+            )
+            assert r_imp.status_code == 200
+            assert r_imp.json()["profile"] == profile_name
+
+            r_restored_bal = web_new.get("/local/balance", params={"user_id": "alice"})
+            assert r_restored_bal.status_code == 200
+            assert abs(r_restored_bal.json()["balance"]["raw_value"] - (-12000.0)) <= 0.2
+
+            r_restored_txs = web_new.get("/local/transactions", params={"user_id": "alice"})
+            assert r_restored_txs.status_code == 200
+            assert r_restored_txs.json()["count"] == 2
+            assert r_restored_txs.json()["transactions"][0]["metadata"]["product_id"] == "P001"
     finally:
-        _stop_server(proc2)
+        _stop_proc(server_proc2)
 
 
 def test_e2e_multi_account_isolation_and_zero_secret_key_leak(tmp_path):
     db_path = tmp_path / "shop_iso.db"
     client_dir = tmp_path / "client_iso"
     server_port = _free_port()
-    proc, target_url = _start_server(db_path, server_port)
+    server_proc, target_url = _start_server(db_path, server_port)
 
     captured_bodies: list[bytes] = []
 
@@ -279,103 +289,99 @@ def test_e2e_multi_account_isolation_and_zero_secret_key_leak(tmp_path):
     proxy_thread = threading.Thread(target=proxy.serve_forever, daemon=True)
     proxy_thread.start()
 
+    server_out = ""
+    server_err = ""
     try:
-        # Activate alice (profile A), bob (profile A), charlie (profile B) through proxy
-        _run_cli(proxy_url, client_dir, "keygen", "--user", "alice", "--profile", "A")
-        _run_cli(proxy_url, client_dir, "activate", "--user", "alice")
-        _run_cli(proxy_url, client_dir, "topup", "--amount", "50000", "--user", "alice")
-        _run_cli(proxy_url, client_dir, "transact", "--product", "P001", "--qty", "1", "--user", "alice")
+        with _run_client_web_server(proxy_url, client_dir) as web:
+            # Activate alice (profile A), bob (profile A), charlie (profile B) through capture proxy
+            assert web.post("/local/keys/keygen", json={"user_id": "alice", "profile": "A"}).status_code == 200
+            assert web.post("/local/activate", json={"user_id": "alice"}).status_code == 200
+            assert web.post("/local/topup", json={"amount": 50000, "user_id": "alice"}).status_code == 200
+            assert web.post(
+                "/local/transact", json={"product_id": "P001", "quantity": 1, "user_id": "alice"}
+            ).status_code == 200
 
-        _run_cli(proxy_url, client_dir, "keygen", "--user", "bob", "--profile", "A")
-        _run_cli(proxy_url, client_dir, "activate", "--user", "bob")
-        _run_cli(proxy_url, client_dir, "topup", "--amount", "9000", "--user", "bob")
+            assert web.post("/local/keys/keygen", json={"user_id": "bob", "profile": "A"}).status_code == 200
+            assert web.post("/local/activate", json={"user_id": "bob"}).status_code == 200
+            assert web.post("/local/topup", json={"amount": 9000, "user_id": "bob"}).status_code == 200
 
-        _run_cli(proxy_url, client_dir, "keygen", "--user", "charlie", "--profile", "B")
-        _run_cli(proxy_url, client_dir, "activate", "--user", "charlie")
+            assert web.post("/local/keys/keygen", json={"user_id": "charlie", "profile": "B"}).status_code == 200
+            assert web.post("/local/activate", json={"user_id": "charlie"}).status_code == 200
 
-        # Switch active accounts back and forth
-        _run_cli(proxy_url, client_dir, "use", "--user", "alice")
-        _, bal_a = _run_cli(proxy_url, client_dir, "balance")
-        alice_bal = bal_a["data"]["balance"]["raw_value"]
-        alice_ct = bal_a["data"]["balance"]["ct_b64"]
-        assert abs(alice_bal - 37500.0) <= 0.1
+            # Switch active accounts back and forth
+            assert web.post("/local/accounts/use", json={"user_id": "alice"}).status_code == 200
+            bal_a = web.get("/local/balance").json()
+            alice_bal = bal_a["balance"]["raw_value"]
+            alice_ct = bal_a["balance"]["ct_b64"]
+            assert abs(alice_bal - 37500.0) <= 0.1
 
-        _run_cli(proxy_url, client_dir, "use", "--user", "bob")
-        _, bal_b = _run_cli(proxy_url, client_dir, "balance")
-        assert abs(bal_b["data"]["balance"]["raw_value"] - 9000.0) <= 0.1
+            assert web.post("/local/accounts/use", json={"user_id": "bob"}).status_code == 200
+            bal_b = web.get("/local/balance").json()
+            assert abs(bal_b["balance"]["raw_value"] - 9000.0) <= 0.1
 
-        _, acct_list = _run_cli(proxy_url, client_dir, "accounts")
-        assert acct_list["data"]["active_user_id"] == "bob"
+            acct_list = web.get("/local/accounts").json()
+            assert acct_list["active_user_id"] == "bob"
 
-        # Cross-key decryption: bob (same profile A) cannot recover alice's balance
-        _, dec_same = _run_cli(
-            proxy_url,
-            client_dir,
-            "decrypt-ct",
-            "--user",
-            "bob",
-            "--ct",
-            "-",
-            stdin_text=alice_ct,
-        )
-        assert dec_same["data"]["decrypted"] is True
-        assert abs(dec_same["data"]["scalar"] - alice_bal) > 1000.0
+            # Cross-key decryption: bob (same profile A) cannot recover alice's balance
+            dec_same = web.post(
+                "/local/inspect/decrypt",
+                json={"user_id": "bob", "ct_b64": alice_ct, "slots": 3},
+            ).json()
+            assert dec_same["decrypted"] is True
+            assert abs(dec_same["scalar"] - alice_bal) > 1000.0
 
-        # Cross-profile decryption: charlie (profile B) rejects alice's profile A ciphertext
-        _, dec_diff = _run_cli(
-            proxy_url,
-            client_dir,
-            "decrypt-ct",
-            "--user",
-            "charlie",
-            "--ct",
-            "-",
-            stdin_text=alice_ct,
-        )
-        assert dec_diff["data"]["decrypted"] is False
-        assert dec_diff["data"]["error"]
-
-        # Zero secret key leak audit across wire payloads and server SQLite DB
-        conn = sqlite3.connect(str(db_path))
-        try:
-            acct_rows = conn.execute(
-                "SELECT user_id, params, public_key, relin_key, balance_ct FROM accounts"
-            ).fetchall()
-            tx_rows = conn.execute(
-                "SELECT metadata_ct, bill_ct FROM transactions"
-            ).fetchall()
-        finally:
-            conn.close()
-
-        wire_blob = b"\n".join(captured_bodies)
-        wire_text = wire_blob.decode("utf-8", errors="ignore")
-        db_blobs = []
-        for row in acct_rows:
-            db_blobs.extend(col for col in row[1:] if isinstance(col, (bytes, bytearray)))
-        for row in tx_rows:
-            db_blobs.extend(col for col in row if isinstance(col, (bytes, bytearray)))
-        db_joined = b"".join(db_blobs)
-
-        for uid in ("alice", "bob", "charlie"):
-            sk_b64 = (client_dir / "keys" / uid / "secret.key").read_text(encoding="utf-8").strip()
-            sk_raw = ckks.b64decode(sk_b64)
-            sk_sha256 = hashlib.sha256(sk_raw).hexdigest()
-
-            # Check full Base64, middle 64-char Base64 slice, full raw bytes, middle 64-byte raw slice, and hash
-            mid_b64 = sk_b64[len(sk_b64) // 3 : len(sk_b64) // 3 + 64]
-            mid_raw = sk_raw[len(sk_raw) // 3 : len(sk_raw) // 3 + 64]
-
-            assert sk_b64 not in wire_text
-            assert mid_b64 not in wire_text
-            assert sk_sha256 not in wire_text
-            assert sk_raw not in wire_blob
-            assert mid_raw not in wire_blob
-
-            assert sk_raw not in db_joined
-            assert mid_raw not in db_joined
-            assert sk_b64.encode("ascii") not in db_joined
-            assert mid_b64.encode("ascii") not in db_joined
+            # Cross-profile decryption: charlie (profile B) rejects alice's profile A ciphertext
+            dec_diff = web.post(
+                "/local/inspect/decrypt",
+                json={"user_id": "charlie", "ct_b64": alice_ct, "slots": 3},
+            ).json()
+            assert dec_diff["decrypted"] is False
+            assert dec_diff["error"]
     finally:
         proxy.shutdown()
         proxy.server_close()
-        _stop_server(proc)
+        server_out, server_err = _stop_proc(server_proc)
+
+    # Zero secret key leak audit across wire payloads, server SQLite DB, and server logs
+    conn = sqlite3.connect(str(db_path))
+    try:
+        acct_rows = conn.execute(
+            "SELECT user_id, params, public_key, relin_key, balance_ct FROM accounts"
+        ).fetchall()
+        tx_rows = conn.execute(
+            "SELECT metadata_ct, bill_ct FROM transactions"
+        ).fetchall()
+    finally:
+        conn.close()
+
+    wire_blob = b"\n".join(captured_bodies)
+    wire_text = wire_blob.decode("utf-8", errors="ignore")
+    server_logs = f"{server_out}\n{server_err}"
+    db_blobs = []
+    for row in acct_rows:
+        db_blobs.extend(col for col in row[1:] if isinstance(col, (bytes, bytearray)))
+    for row in tx_rows:
+        db_blobs.extend(col for col in row if isinstance(col, (bytes, bytearray)))
+    db_joined = b"".join(db_blobs)
+
+    for uid in ("alice", "bob", "charlie"):
+        sk_b64 = (client_dir / "keys" / uid / "secret.key").read_text(encoding="utf-8").strip()
+        sk_raw = ckks.b64decode(sk_b64)
+        sk_sha256 = hashlib.sha256(sk_raw).hexdigest()
+
+        mid_b64 = sk_b64[len(sk_b64) // 3 : len(sk_b64) // 3 + 64]
+        mid_raw = sk_raw[len(sk_raw) // 3 : len(sk_raw) // 3 + 64]
+
+        assert sk_b64 not in wire_text
+        assert mid_b64 not in wire_text
+        assert sk_sha256 not in wire_text
+        assert sk_raw not in wire_blob
+        assert mid_raw not in wire_blob
+
+        assert sk_b64 not in server_logs
+        assert mid_b64 not in server_logs
+
+        assert sk_raw not in db_joined
+        assert mid_raw not in db_joined
+        assert sk_b64.encode("ascii") not in db_joined
+        assert mid_b64.encode("ascii") not in db_joined
