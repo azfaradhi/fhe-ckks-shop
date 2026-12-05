@@ -45,15 +45,6 @@ export function bindEvents() {
   }
 
   document.getElementById("btn-close-banner").addEventListener("click", hideBanner);
-  document.getElementById("btn-refresh-status").addEventListener("click", (e) =>
-    withBusy(e.currentTarget, "Refreshing...", async () => {
-      await refreshStatus();
-      await loadCatalog();
-    })
-  );
-  document.getElementById("btn-refresh-accounts").addEventListener("click", (e) =>
-    withBusy(e.currentTarget, "Loading...", refreshStatus)
-  );
 
   document.getElementById("form-keygen").addEventListener("submit", handleKeygenSubmit);
   for (const btn of document.querySelectorAll('[data-action="download-key"]')) {
