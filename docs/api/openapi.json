@@ -1,0 +1,1000 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Toko Daring FHE CKKS — REST API",
+    "version": "1.0.0",
+    "description": "REST API server **Toko Daring FHE CKKS** (Tugas 4 IF4020 Kriptografi 2026/2027).\n\nSaldo, nominal topup, kuantitas, metadata transaksi, dan tagihan hanya dikirim dalam bentuk\n**ciphertext CKKS**. Server menghitung tagihan `t = p·q·(1−d) − k` dan memperbarui saldo\nlangsung pada ciphertext memakai public key dan relinearization key akun. Server tidak pernah\nmenerima secret key dan tidak mendekripsi.\n\n## Serialisasi data biner\n\n- Parameter, kunci, dan ciphertext diserialisasi dengan `save` bawaan Microsoft SEAL\n  (lewat `tenseal.sealapi`, TenSEAL 0.3.18, kompresi zstd), lalu **Base64 standar (RFC 4648)**\n  di dalam JSON. Versi format aplikasi: `1`.\n- Memuat data memerlukan TenSEAL 0.3.18 (SEAL yang kompatibel) dan profil parameter yang sama.\n\n## Profil CKKS\n\n| Profil | N | Modulus chain (bit) | Δ | Slot |\n|---|---|---|---|---|\n| A | 8192 | 60, 36, 36, 60 | 2^36 | 4096 |\n| B | 16384 | 60, 45, 45, 45, 60 | 2^45 | 8192 |\n\nPemeriksaan keamanan 128-bit SEAL (`SEC_LEVEL_TYPE.TC128`) selalu aktif.\n\n## Aturan ciphertext masukan\n\nSetiap ciphertext dari klien harus baru dienkripsi (ukuran 2, level teratas) dengan skala tepat\nΔ profil akun. Nilai skalar di-*encode* ke semua slot; hasil skalar dibaca dari **slot 0**.\n\n| Ciphertext | Isi slot |\n|---|---|\n| `balance_ct` (Activate) | 0 |\n| `amount_ct` (Topup) | nominal |\n| `quantity_ct` (Transact) | kuantitas |\n| `metadata_ct` (Transact) | slot 0 = `numeric_id` produk, slot 1 = kuantitas, slot 2 = `numeric_id` diskon (0 = tanpa diskon) |\n| `quantity_ct` (Batch) | slot i = kuantitas elemen ke-i, sisanya 0 |\n\nPemulihan ID di klien: bulatkan ke bilangan bulat terdekat, tolak bila |nilai − bulat| > 0,01.\n\n## Kode status\n\n| Kode | Arti |\n|---|---|\n| 200 / 201 | Berhasil (201 untuk Activate dan Transact) |\n| 400 | JSON, struktur, tipe, Base64, objek biner, parameter, produk, atau kode diskon tidak valid |\n| 404 | Akun belum aktif |\n| 409 | Activate untuk akun yang sudah aktif |\n| 500 | Kegagalan internal; perubahan dibatalkan |\n\nJika permintaan ditolak, saldo dan riwayat **tidak berubah**. Pada Transact yang berhasil,\nsaldo baru dan entri riwayat disimpan dalam satu transaksi SQLite (atomik).\n\n## Keterbatasan\n\n- Tidak ada autentikasi; CKKS menjaga kerahasiaan, bukan integritas. Server dapat mengganti\n  ciphertext tanpa terdeteksi oleh CKKS.\n- Tidak ada request ID atau nomor urut: Topup/Transact yang dikirim ulang (replay) diterapkan lagi.\n- Saldo tidak dicek kecukupannya (server tidak bisa membandingkan ciphertext); klien\n  mendeteksi saldo negatif setelah dekripsi.\n- Rentang nilai profil A sekitar ±8,3 juta; melewati batas ini menghasilkan nilai salah tanpa galat."
+  },
+  "paths": {
+    "/api/info": {
+      "get": {
+        "summary": "Info pustaka, versi format, dan profil CKKS",
+        "operationId": "info_api_info_get",
+        "responses": {
+          "200": {
+            "description": "Informasi server.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Info"
+                },
+                "example": {
+                  "library": "TenSEAL",
+                  "library_version": "0.3.18",
+                  "format_version": 1,
+                  "profiles": {
+                    "A": {
+                      "poly_modulus_degree": 8192,
+                      "coeff_mod_bit_sizes": [
+                        60,
+                        36,
+                        36,
+                        60
+                      ],
+                      "scale_bits": 36,
+                      "slot_count": 4096
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Informasi"
+        ]
+      }
+    },
+    "/api/catalog": {
+      "get": {
+        "summary": "Katalog produk dan aturan diskon (terbuka)",
+        "operationId": "catalog_api_catalog_get",
+        "responses": {
+          "200": {
+            "description": "Katalog.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Catalog"
+                },
+                "example": {
+                  "products": [
+                    {
+                      "product_id": "P001",
+                      "numeric_id": 1,
+                      "name": "Kopi Arabika 250g",
+                      "price": 12500
+                    }
+                  ],
+                  "discounts": [
+                    {
+                      "code": "KOMBO",
+                      "numeric_id": 3,
+                      "percent": 0.1,
+                      "fixed": 500
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Informasi"
+        ]
+      }
+    },
+    "/api/activate": {
+      "post": {
+        "summary": "Activate — daftarkan akun dan kunci publik",
+        "operationId": "activate_api_activate_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ActivateRequest"
+              },
+              "example": {
+                "user_id": "alice",
+                "params": "XqEQBAEGAABWAAAAAAAAACi1L/0g...",
+                "public_key": "XqEQBAEC...",
+                "relin_key": "XqEQBAEC...",
+                "balance_ct": "XqEQBAMCAAB2pAQAAAAAACi1L/0gdh2BBQ...(Base64 ciphertext SEAL, ±300 KiB pada profil A)"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Akun aktif.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ActivateResponse"
+                },
+                "example": {
+                  "status": "activated",
+                  "user_id": "alice",
+                  "profile": "A",
+                  "balance_ct": "XqEQBAMCAAB2pAQAAAAAACi1L/0gdh2BBQ...(Base64 ciphertext SEAL, ±300 KiB pada profil A)"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Masukan tidak valid; tidak ada data yang berubah.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "Base64 tidak valid"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Akun sudah aktif; data lama tidak berubah.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "akun sudah aktif"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Layanan utama"
+        ],
+        "description": "Menyimpan parameter publik, public key, relinearization key, dan Enc(0) sebagai saldo awal. Secret key tidak pernah dikirim. Validasi hanya memastikan objek dapat dimuat dan parameter cocok profil; **bukan** bukti bahwa pk, rk, dan ciphertext berasal dari pasangan kunci yang sama."
+      }
+    },
+    "/api/balance": {
+      "get": {
+        "summary": "CheckBalance — ambil ciphertext saldo terkini",
+        "operationId": "check_balance_api_balance_get",
+        "parameters": [
+          {
+            "name": "user_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{1,64}$",
+              "title": "User Id"
+            },
+            "description": "ID akun aktif, `^[A-Za-z0-9_-]{1,64}$`.",
+            "example": "alice"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Ciphertext saldo.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BalanceResponse"
+                },
+                "example": {
+                  "user_id": "alice",
+                  "balance_ct": "XqEQBAMCAAB2pAQAAAAAACi1L/0gdh2BBQ...(Base64 ciphertext SEAL, ±300 KiB pada profil A)"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Masukan tidak valid; tidak ada data yang berubah.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "Base64 tidak valid"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Akun belum aktif.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "akun belum aktif"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Layanan utama"
+        ],
+        "description": "Mengembalikan ciphertext saldo apa adanya. Klien mendekripsi slot 0."
+      }
+    },
+    "/api/topup": {
+      "post": {
+        "summary": "Topup — tambahkan nominal terenkripsi ke saldo",
+        "operationId": "topup_api_topup_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TopupRequest"
+              },
+              "example": {
+                "user_id": "alice",
+                "amount_ct": "XqEQBAMCAAB2pAQAAAAAACi1L/0gdh2BBQ...(Base64 ciphertext SEAL, ±300 KiB pada profil A)"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Saldo setelah topup.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BalanceResponse"
+                },
+                "example": {
+                  "user_id": "alice",
+                  "balance_ct": "XqEQBAMCAAB2pAQAAAAAACi1L/0gdh2BBQ...(Base64 ciphertext SEAL, ±300 KiB pada profil A)"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Masukan tidak valid; tidak ada data yang berubah.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "Base64 tidak valid"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Akun belum aktif.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "akun belum aktif"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Kegagalan internal; perubahan dibatalkan.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "profil akun tidak lagi sesuai konfigurasi server"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Layanan utama"
+        ],
+        "description": "`c_b' = c_b ⊕ c_nominal`. Bila level berbeda, `c_nominal` diturunkan (mod switch) ke level saldo sebelum penjumlahan. Tidak menambah kedalaman perkalian."
+      }
+    },
+    "/api/transact": {
+      "post": {
+        "summary": "Transact — hitung tagihan dan kurangi saldo (Algoritma 1)",
+        "operationId": "transact_api_transact_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TransactRequest"
+              },
+              "example": {
+                "user_id": "alice",
+                "product_id": "P001",
+                "discount_code": "KOMBO",
+                "quantity_ct": "XqEQBAMCAAB2pAQAAAAAACi1L/0gdh2BBQ...(Base64 ciphertext SEAL, ±300 KiB pada profil A)",
+                "metadata_ct": "XqEQBAMCAAB2pAQAAAAAACi1L/0gdh2BBQ...(Base64 ciphertext SEAL, ±300 KiB pada profil A)"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Transaksi tersimpan.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransactResponse"
+                },
+                "example": {
+                  "transaction_id": "9f0c4a1e5b7d4c2a8e6f1b3d5a7c9e0f",
+                  "bill_ct": "XqEQBAMCAAB2pAQAAAAAACi1L/0gdh2BBQ...(Base64 ciphertext SEAL, ±300 KiB pada profil A)",
+                  "balance_ct": "XqEQBAMCAAB2pAQAAAAAACi1L/0gdh2BBQ...(Base64 ciphertext SEAL, ±300 KiB pada profil A)"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Masukan tidak valid; tidak ada data yang berubah.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "Base64 tidak valid"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Akun belum aktif.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "akun belum aktif"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Kegagalan internal; perubahan dibatalkan.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "profil akun tidak lagi sesuai konfigurasi server"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Layanan utama"
+        ],
+        "description": "Server mengenkripsi p, (1−d), k dengan pk akun, lalu `c_u = c_p ⊗ c_q` dan `c_v = c_u ⊗ c_d` (masing-masing relinearization + rescale), `c_t = c_v ⊖ c_k`, `c_b' = c_b ⊖ c_t`. Saldo baru dan riwayat `(metadata_ct, bill_ct)` disimpan atomik. Saldo tidak dicek kecukupannya. Contoh acuan: P001 (12500) × 2 dengan KOMBO (10% + 500) → tagihan 22000."
+      }
+    },
+    "/api/transactions": {
+      "get": {
+        "summary": "GetTransact — daftar riwayat transaksi terenkripsi",
+        "operationId": "get_transactions_api_transactions_get",
+        "parameters": [
+          {
+            "name": "user_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{1,64}$",
+              "title": "User Id"
+            },
+            "description": "ID akun aktif, `^[A-Za-z0-9_-]{1,64}$`.",
+            "example": "alice"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Riwayat transaksi.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransactionList"
+                },
+                "example": {
+                  "user_id": "alice",
+                  "transactions": [
+                    {
+                      "transaction_id": "9f0c4a1e5b7d4c2a8e6f1b3d5a7c9e0f",
+                      "metadata_ct": "XqEQBAMCAAB2pAQAAAAAACi1L/0gdh2BBQ...(Base64 ciphertext SEAL, ±300 KiB pada profil A)",
+                      "bill_ct": "XqEQBAMCAAB2pAQAAAAAACi1L/0gdh2BBQ...(Base64 ciphertext SEAL, ±300 KiB pada profil A)",
+                      "created_at": "2026-12-03T08:15:00.000Z"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Masukan tidak valid; tidak ada data yang berubah.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "Base64 tidak valid"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Akun belum aktif.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "akun belum aktif"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Layanan utama"
+        ],
+        "description": "Mengembalikan (ID transaksi, ciphertext metadata, ciphertext tagihan), urut dari yang paling lama."
+      }
+    },
+    "/api/batch-bill": {
+      "post": {
+        "summary": "Batch tagihan SIMD — banyak tagihan dalam satu ciphertext",
+        "operationId": "batch_bill_api_batch_bill_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BatchBillRequest"
+              },
+              "example": {
+                "user_id": "alice",
+                "items": [
+                  {
+                    "product_id": "P001",
+                    "discount_code": "KOMBO"
+                  },
+                  {
+                    "product_id": "P002",
+                    "discount_code": null
+                  }
+                ],
+                "quantity_ct": "XqEQBAMCAAB2pAQAAAAAACi1L/0gdh2BBQ...(Base64 ciphertext SEAL, ±300 KiB pada profil A)"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Ciphertext tagihan per slot.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BatchBillResponse"
+                },
+                "example": {
+                  "user_id": "alice",
+                  "count": 2,
+                  "slot_count": 4096,
+                  "bill_ct": "XqEQBAMCAAB2pAQAAAAAACi1L/0gdh2BBQ...(Base64 ciphertext SEAL, ±300 KiB pada profil A)"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Masukan tidak valid; tidak ada data yang berubah.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "Base64 tidak valid"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Akun belum aktif.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "akun belum aktif"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Kegagalan internal; perubahan dibatalkan.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "profil akun tidak lagi sesuai konfigurasi server"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Bonus SIMD"
+        ],
+        "description": "Menghitung tagihan untuk setiap slot dengan 2 perkalian ct×ct. **Tidak** mengubah saldo maupun riwayat. Padding: slot >= `count` diisi p = 0, (1−d) = 0, k = 0 sehingga hasilnya ≈ 0. Lebih dari `slot_count` elemen ditolak 400 tanpa pemecahan otomatis."
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "ActivateRequest": {
+        "properties": {
+          "user_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,64}$",
+            "title": "User Id",
+            "description": "ID akun, `^[A-Za-z0-9_-]{1,64}$`. Boleh terbuka."
+          },
+          "params": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Params",
+            "description": "`EncryptionParameters` SEAL (Base64); harus sama persis dengan profil A atau B."
+          },
+          "public_key": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Public Key",
+            "description": "Public key SEAL (Base64). Disimpan server untuk mengenkripsi p, 1−d, k."
+          },
+          "relin_key": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Relin Key",
+            "description": "Relinearization key SEAL (Base64). Wajib untuk perkalian ct×ct."
+          },
+          "balance_ct": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Balance Ct",
+            "description": "Enc(0) dari klien, ciphertext segar berskala Δ."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "user_id",
+          "params",
+          "public_key",
+          "relin_key",
+          "balance_ct"
+        ],
+        "title": "ActivateRequest"
+      },
+      "BatchBillRequest": {
+        "properties": {
+          "user_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,64}$",
+            "title": "User Id",
+            "description": "ID akun aktif."
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/BatchItem"
+            },
+            "type": "array",
+            "minItems": 1,
+            "title": "Items",
+            "description": "Elemen ke-i dipetakan ke slot ke-i. Maksimal `slot_count` elemen."
+          },
+          "quantity_ct": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Quantity Ct",
+            "description": "Slot i = kuantitas elemen ke-i, sisanya 0."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "user_id",
+          "items",
+          "quantity_ct"
+        ],
+        "title": "BatchBillRequest"
+      },
+      "BatchItem": {
+        "properties": {
+          "product_id": {
+            "type": "string",
+            "title": "Product Id",
+            "description": "ID produk katalog."
+          },
+          "discount_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Discount Code",
+            "description": "Kode diskon atau `null`."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "product_id"
+        ],
+        "title": "BatchItem"
+      },
+      "TopupRequest": {
+        "properties": {
+          "user_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,64}$",
+            "title": "User Id",
+            "description": "ID akun aktif."
+          },
+          "amount_ct": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Amount Ct",
+            "description": "Enc(nominal topup), ciphertext segar berskala Δ."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "user_id",
+          "amount_ct"
+        ],
+        "title": "TopupRequest"
+      },
+      "TransactRequest": {
+        "properties": {
+          "user_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,64}$",
+            "title": "User Id",
+            "description": "ID akun aktif."
+          },
+          "product_id": {
+            "type": "string",
+            "title": "Product Id",
+            "description": "ID produk katalog (terbuka), mis. `P001`. Menentukan harga p."
+          },
+          "discount_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Discount Code",
+            "description": "Kode diskon (terbuka) atau `null` untuk tanpa diskon. Menentukan d dan k."
+          },
+          "quantity_ct": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Quantity Ct",
+            "description": "Enc(q), kuantitas di semua slot."
+          },
+          "metadata_ct": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Metadata Ct",
+            "description": "Enc([numeric_id produk, q, numeric_id diskon]); disimpan apa adanya di riwayat."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "user_id",
+          "product_id",
+          "quantity_ct",
+          "metadata_ct"
+        ],
+        "title": "TransactRequest"
+      },
+      "BalanceResponse": {
+        "type": "object",
+        "required": [
+          "user_id",
+          "balance_ct"
+        ],
+        "properties": {
+          "user_id": {
+            "type": "string"
+          },
+          "balance_ct": {
+            "type": "string",
+            "format": "byte",
+            "description": "Ciphertext SEAL terserialisasi, Base64 standar."
+          }
+        }
+      },
+      "ActivateResponse": {
+        "type": "object",
+        "required": [
+          "status",
+          "user_id",
+          "profile",
+          "balance_ct"
+        ],
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "activated"
+            ]
+          },
+          "user_id": {
+            "type": "string"
+          },
+          "profile": {
+            "type": "string",
+            "enum": [
+              "A",
+              "B"
+            ],
+            "description": "Profil yang cocok dengan `params`."
+          },
+          "balance_ct": {
+            "type": "string",
+            "format": "byte",
+            "description": "Ciphertext saldo awal yang disimpan (sama dengan masukan)."
+          }
+        }
+      },
+      "TransactResponse": {
+        "type": "object",
+        "required": [
+          "transaction_id",
+          "bill_ct",
+          "balance_ct"
+        ],
+        "properties": {
+          "transaction_id": {
+            "type": "string",
+            "description": "UUID4 heksadesimal 32 karakter."
+          },
+          "bill_ct": {
+            "type": "string",
+            "format": "byte",
+            "description": "Enc(t), t = p·q·(1−d) − k; level lebih rendah setelah 2 perkalian."
+          },
+          "balance_ct": {
+            "type": "string",
+            "format": "byte",
+            "description": "Enc(b − t); boleh bernilai negatif."
+          }
+        }
+      },
+      "TransactionList": {
+        "type": "object",
+        "required": [
+          "user_id",
+          "transactions"
+        ],
+        "properties": {
+          "user_id": {
+            "type": "string"
+          },
+          "transactions": {
+            "type": "array",
+            "description": "Urut dari transaksi paling lama.",
+            "items": {
+              "type": "object",
+              "properties": {
+                "transaction_id": {
+                  "type": "string"
+                },
+                "metadata_ct": {
+                  "type": "string",
+                  "format": "byte",
+                  "description": "Enc([numeric_id produk, kuantitas, numeric_id diskon])."
+                },
+                "bill_ct": {
+                  "type": "string",
+                  "format": "byte",
+                  "description": "Ciphertext SEAL terserialisasi, Base64 standar."
+                },
+                "created_at": {
+                  "type": "string",
+                  "format": "date-time"
+                }
+              }
+            }
+          }
+        }
+      },
+      "BatchBillResponse": {
+        "type": "object",
+        "required": [
+          "user_id",
+          "count",
+          "slot_count",
+          "bill_ct"
+        ],
+        "properties": {
+          "user_id": {
+            "type": "string"
+          },
+          "count": {
+            "type": "integer",
+            "description": "Jumlah elemen (slot terisi)."
+          },
+          "slot_count": {
+            "type": "integer",
+            "description": "Kapasitas slot profil akun."
+          },
+          "bill_ct": {
+            "type": "string",
+            "format": "byte",
+            "description": "Slot i = tagihan elemen ke-i; slot >= count ≈ 0."
+          }
+        }
+      },
+      "Info": {
+        "type": "object",
+        "properties": {
+          "library": {
+            "type": "string"
+          },
+          "library_version": {
+            "type": "string"
+          },
+          "format_version": {
+            "type": "integer"
+          },
+          "profiles": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "object",
+              "properties": {
+                "poly_modulus_degree": {
+                  "type": "integer"
+                },
+                "coeff_mod_bit_sizes": {
+                  "type": "array",
+                  "items": {
+                    "type": "integer"
+                  }
+                },
+                "scale_bits": {
+                  "type": "integer"
+                },
+                "slot_count": {
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        }
+      },
+      "Catalog": {
+        "type": "object",
+        "properties": {
+          "products": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "product_id": {
+                  "type": "string"
+                },
+                "numeric_id": {
+                  "type": "integer"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "price": {
+                  "type": "number"
+                }
+              }
+            }
+          },
+          "discounts": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "code": {
+                  "type": "string"
+                },
+                "numeric_id": {
+                  "type": "integer"
+                },
+                "percent": {
+                  "type": "number",
+                  "description": "d, mis. 0.1 = 10%"
+                },
+                "fixed": {
+                  "type": "number",
+                  "description": "k, potongan tetap Rupiah"
+                }
+              }
+            }
+          }
+        }
+      },
+      "Error": {
+        "type": "object",
+        "required": [
+          "error"
+        ],
+        "properties": {
+          "error": {
+            "type": "string",
+            "description": "Pesan galat (bahasa Indonesia)."
+          },
+          "details": {
+            "type": "array",
+            "description": "Hanya untuk galat validasi struktur/tipe.",
+            "items": {
+              "type": "object",
+              "properties": {
+                "field": {
+                  "type": "string"
+                },
+                "type": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "servers": [
+    {
+      "url": "http://127.0.0.1:8000",
+      "description": "Server lokal bawaan (`python -m server`)"
+    }
+  ],
+  "tags": [
+    {
+      "name": "Layanan utama",
+      "description": "Lima layanan wajib."
+    },
+    {
+      "name": "Bonus SIMD",
+      "description": "Batching beberapa tagihan dalam satu ciphertext."
+    },
+    {
+      "name": "Informasi",
+      "description": "Data terbuka untuk klien."
+    }
+  ]
+}
