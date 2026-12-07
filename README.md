@@ -2,7 +2,7 @@
 
 Toko daring sederhana dengan enkripsi homomorfik skema CKKS (Tugas 4 IF4020 Kriptografi 2026/2027). Saldo, nominal, kuantitas, dan tagihan dienkripsi di klien. Server menghitung tagihan dan memperbarui saldo langsung pada ciphertext, tanpa pernah memegang secret key.
 
-**Status:** server dan pengujian sisi server sudah ada. Klien dan GUI web belum ada di repositori ini.
+**Status:** server, klien + GUI web, pengujian U01–U10, galat, dan benchmark dua profil sudah ada.
 
 ## Tech stack
 
@@ -89,7 +89,13 @@ Server berjalan di `http://127.0.0.1:8000`. Dokumentasi interaktif ada di `/docs
 
 ## Penggunaan GUI
 
-Belum tersedia.
+Jalankan server, lalu di terminal lain:
+
+```bash
+python -m client
+```
+
+Buka `http://127.0.0.1:8001/`. Kunci disimpan di `data/client/keys/<user_id>/` (`params.json`, `secret.key`, `public.key`, `relin.key`).
 
 GUI dibuat menggunakan template dari `https://github.com/rampstackco/swiss-style-theme`.
 
@@ -105,7 +111,7 @@ GUI dibuat menggunakan template dari `https://github.com/rampstackco/swiss-style
 | Batch tagihan (SIMD) | `POST /api/batch-bill` |
 | Info dan katalog | `GET /api/info`, `GET /api/catalog` |
 
-Akun belum aktif dibalas 404, masukan tidak valid 400, aktivasi ulang 409. Rincian field, format serialisasi, dan keterbatasan ada di [docs/API.md](docs/API.md).
+Akun belum aktif dibalas 404, masukan tidak valid 400, aktivasi ulang 409. Rincian field, format serialisasi, dan keterbatasan ada di [docs/API.md](docs/API.md). Dokumentasi API publik: <https://azfaradhi.github.io/fhe-ckks-shop/api/> (dibangkitkan dengan `python -m scripts.export_openapi`).
 
 ## Konfigurasi CKKS
 
@@ -125,13 +131,17 @@ Katalog dan aturan diskon ada di [config/catalog.json](config/catalog.json). Ske
 Dengan venv aktif (server tidak perlu dijalankan terpisah):
 
 ```bash
-python -m pytest                      # semua tes
+python -m scripts.run_tests           # semua tes + ringkasan U01–U10
+python -m scripts.run_tests --all     # + galat, benchmark, SIMD
 python -m pytest tests/test_u07_depth.py
+python -m scripts.error_analysis      # galat, 6 rangkaian per profil
+python -m scripts.benchmark           # benchmark dua profil (5 pemanasan + 30 pengulangan)
 python -m scripts.compare_simd        # perbandingan SIMD vs satu per satu
 ```
 
 | Berkas | Isi |
 |---|---|
+| `tests/test_u01_u06.py` | U01–U06 |
 | `tests/test_api.py` | alur utama, dua pengguna, atomisitas, restart server, konkurensi |
 | `tests/test_u07_depth.py` | U07 |
 | `tests/test_u08_invalid.py` | U08 |
@@ -139,9 +149,7 @@ python -m scripts.compare_simd        # perbandingan SIMD vs satu per satu
 | `tests/test_u10_inactive.py` | U10 |
 | `tests/test_simd.py` | SIMD batching |
 
-U01–U06 dan benchmark dua profil belum tersedia.
-
-Hasil tersimpan di `testcases/results/`. Menjalankan tes akan **menimpa** berkas hasil, dan angkanya sedikit berbeda karena enkripsi bersifat acak.
+Ringkasan ada di `testcases/RINGKASAN_PENGUJIAN.md`. Hasil tersimpan di `testcases/results/`. Menjalankan tes akan **menimpa** berkas hasil, dan angkanya sedikit berbeda karena enkripsi bersifat acak.
 
 `tests/sim_client.py` adalah klien tiruan khusus pengujian, bukan klien aplikasi.
 
@@ -152,7 +160,8 @@ common/     konteks CKKS dan serialisasi (dipakai klien dan server)
 server/     REST API, evaluasi homomorfik, database
 config/     profil parameter dan katalog
 tests/      pengujian
-scripts/    pengukuran SIMD
+client/     klien lokal dan GUI web
+scripts/    runner tes, galat, benchmark, SIMD, ekspor OpenAPI
 testcases/  hasil pengujian
 docs/       kontrak API
 ```
