@@ -1,0 +1,249 @@
+{
+  "skenario": "U05",
+  "profil": "A",
+  "lingkungan": {
+    "python": "3.11.3",
+    "tenseal": "0.3.18",
+    "os": "Windows-10-10.0.26300-SP0"
+  },
+  "masukan": {
+    "user_id": "alice",
+    "topup_awal": "200000",
+    "transaksi": [
+      {
+        "jenis": "persentase",
+        "product_id": "P001",
+        "quantity": "2",
+        "discount_code": "HEMAT10"
+      },
+      {
+        "jenis": "potongan_tetap",
+        "product_id": "P002",
+        "quantity": "3",
+        "discount_code": "POTONG500"
+      },
+      {
+        "jenis": "kombinasi",
+        "product_id": "P001",
+        "quantity": "2",
+        "discount_code": "KOMBO"
+      }
+    ]
+  },
+  "langkah": [
+    "aktifkan alice dan topup 200000",
+    "lakukan tiga transaksi terpisah: HEMAT10 (persentase), POTONG500 (potongan tetap), dan KOMBO (kombinasi)",
+    "periksa tagihan, saldo akhir, serta seluruh isi riwayat GetTransact"
+  ],
+  "diharapkan": {
+    "saldo_akhir_acuan": "132000.0",
+    "jumlah_riwayat": 3,
+    "toleransi": 0.05
+  },
+  "aktual": {
+    "transaksi": [
+      {
+        "jenis_diskon": "persentase",
+        "transaction_id": "20aeba126b594cf5bb15f6c28cde03e6",
+        "product_id": "P001",
+        "quantity": "2",
+        "discount_code": "HEMAT10",
+        "tagihan": {
+          "acuan_decimal": "22500.0",
+          "raw_value": 22500.000542420046,
+          "e_abs": 0.000542420046,
+          "e_rel": 2.41075576e-08
+        },
+        "saldo": {
+          "acuan_decimal": "177500.0",
+          "raw_value": 177499.99945756665,
+          "e_abs": 0.00054243335,
+          "e_rel": 3.055962535211268e-09
+        }
+      },
+      {
+        "jenis_diskon": "potongan_tetap",
+        "transaction_id": "ac70a642d8244f17ae6a2ec7ba89072e",
+        "product_id": "P002",
+        "quantity": "3",
+        "discount_code": "POTONG500",
+        "tagihan": {
+          "acuan_decimal": "23500",
+          "raw_value": 23499.999995988404,
+          "e_abs": 4.011596e-06,
+          "e_rel": 1.7070621276595744e-10
+        },
+        "saldo": {
+          "acuan_decimal": "154000.0",
+          "raw_value": 153999.99946157823,
+          "e_abs": 0.00053842177,
+          "e_rel": 3.4962452597402597e-09
+        }
+      },
+      {
+        "jenis_diskon": "kombinasi",
+        "transaction_id": "c9329cc41d244e059bb1874438eac6b1",
+        "product_id": "P001",
+        "quantity": "2",
+        "discount_code": "KOMBO",
+        "tagihan": {
+          "acuan_decimal": "22000.0",
+          "raw_value": 22000.00015297124,
+          "e_abs": 0.00015297124,
+          "e_rel": 6.9532381818181815e-09
+        },
+        "saldo": {
+          "acuan_decimal": "132000.0",
+          "raw_value": 131999.99930860705,
+          "e_abs": 0.00069139295,
+          "e_rel": 5.237825378787879e-09
+        }
+      }
+    ],
+    "raw_value": 131999.99930860705,
+    "riwayat_count": 3,
+    "riwayat": [
+      {
+        "transaction_id": "20aeba126b594cf5bb15f6c28cde03e6",
+        "metadata": {
+          "recovery_ok": true,
+          "product_id": "P001",
+          "product_name": "Arabica Coffee 250g",
+          "quantity_rounded": 2,
+          "discount_code": "HEMAT10",
+          "raw_slots": [
+            0.9999999960479414,
+            2.000000002615279,
+            1.0000000295799536
+          ]
+        },
+        "tagihan": {
+          "acuan_decimal": "22500.0",
+          "raw_value": 22500.000542420046,
+          "e_abs": 0.000542420046,
+          "e_rel": 2.41075576e-08
+        }
+      },
+      {
+        "transaction_id": "ac70a642d8244f17ae6a2ec7ba89072e",
+        "metadata": {
+          "recovery_ok": true,
+          "product_id": "P002",
+          "product_name": "Jasmine Tea",
+          "quantity_rounded": 3,
+          "discount_code": "POTONG500",
+          "raw_slots": [
+            2.0000000103260356,
+            3.0000000038479193,
+            2.000000011237136
+          ]
+        },
+        "tagihan": {
+          "acuan_decimal": "23500",
+          "raw_value": 23499.999995988404,
+          "e_abs": 4.011596e-06,
+          "e_rel": 1.7070621276595744e-10
+        }
+      },
+      {
+        "transaction_id": "c9329cc41d244e059bb1874438eac6b1",
+        "metadata": {
+          "recovery_ok": true,
+          "product_id": "P001",
+          "product_name": "Arabica Coffee 250g",
+          "quantity_rounded": 2,
+          "discount_code": "KOMBO",
+          "raw_slots": [
+            0.9999999984810661,
+            2.0000000046656368,
+            3.000000022379654
+          ]
+        },
+        "tagihan": {
+          "acuan_decimal": "22000.0",
+          "raw_value": 22000.00015297124,
+          "e_abs": 0.00015297124,
+          "e_rel": 6.9532381818181815e-09
+        }
+      }
+    ]
+  },
+  "contoh_json": {
+    "transact": {
+      "method": "POST",
+      "path": "/api/transact",
+      "request": {
+        "user_id": "alice",
+        "product_id": "P001",
+        "discount_code": "HEMAT10",
+        "quantity_ct": {
+          "snippet": "XqEQBAMCAABw2gQA...VdvYL+EQAQ==",
+          "length_chars": 424088
+        },
+        "metadata_ct": {
+          "snippet": "XqEQBAMCAAD72QQA...+lrLzltACw==",
+          "length_chars": 423932
+        }
+      },
+      "status": 201,
+      "response": {
+        "transaction_id": "20aeba126b594cf5bb15f6c28cde03e6",
+        "bill_ct": {
+          "snippet": "XqEQBAMCAACAAAIA...5cfczd2sCw==",
+          "length_chars": 174936
+        },
+        "balance_ct": {
+          "snippet": "XqEQBAMCAACAAAIA...wkllqKZHDA==",
+          "length_chars": 174936
+        }
+      }
+    },
+    "get_transactions": {
+      "method": "GET",
+      "path": "/api/transactions?user_id=alice",
+      "request": null,
+      "status": 200,
+      "response": {
+        "user_id": "alice",
+        "transactions": [
+          {
+            "transaction_id": "20aeba126b594cf5bb15f6c28cde03e6",
+            "metadata_ct": {
+              "snippet": "XqEQBAMCAAD72QQA...+lrLzltACw==",
+              "length_chars": 423932
+            },
+            "bill_ct": {
+              "snippet": "XqEQBAMCAACAAAIA...5cfczd2sCw==",
+              "length_chars": 174936
+            },
+            "created_at": "2026-12-07T13:39:37.433Z"
+          },
+          {
+            "transaction_id": "ac70a642d8244f17ae6a2ec7ba89072e",
+            "metadata_ct": {
+              "snippet": "XqEQBAMCAADW2QQA...Y4o7BO3rq2oB",
+              "length_chars": 423880
+            },
+            "bill_ct": {
+              "snippet": "XqEQBAMCAACAAAIA...HOkLkaUkCQ==",
+              "length_chars": 174936
+            },
+            "created_at": "2026-12-07T13:39:37.988Z"
+          },
+          {
+            "transaction_id": "c9329cc41d244e059bb1874438eac6b1",
+            "metadata_ct": {
+              "snippet": "XqEQBAMCAAA02gQA...idO4MWWbiQ==",
+              "length_chars": 424008
+            },
+            "bill_ct": {
+              "snippet": "XqEQBAMCAACAAAIA...F+FJMnE4Bg==",
+              "length_chars": 174936
+            },
+            "created_at": "2026-12-07T13:39:38.378Z"
+          }
+        ]
+      }
+    }
+  }
+}

@@ -2,7 +2,7 @@
   "skenario": "U08_modifikasi",
   "profil": "A",
   "lingkungan": {
-    "python": "3.11.9",
+    "python": "3.11.3",
     "tenseal": "0.3.18",
     "os": "Windows-10-10.0.26300-SP0"
   },
@@ -20,116 +20,118 @@
   "aktual": {
     "percobaan_bit": [
       {
-        "posisi_byte": 110673,
+        "posisi_byte": 110437,
         "status": 400
       },
       {
-        "posisi_byte": 163197,
+        "posisi_byte": 162961,
         "status": 200,
-        "dekripsi": 1.5131238561837847e+30,
+        "dekripsi": -1.0865447731034609e+30,
         "sesuai_acuan": false
       },
       {
-        "posisi_byte": 211178,
+        "posisi_byte": 210942,
         "status": 200,
-        "dekripsi": -3.788873148633988e+30,
+        "dekripsi": -2.2005478221511605e+29,
         "sesuai_acuan": false
       },
       {
-        "posisi_byte": 213618,
+        "posisi_byte": 213382,
         "status": 200,
-        "dekripsi": 1.0061430514101565e+30,
+        "dekripsi": 2.0390122929419985e+30,
         "sesuai_acuan": false
       },
       {
-        "posisi_byte": 249106,
+        "posisi_byte": 248870,
         "status": 200,
-        "dekripsi": 5.58643925332902e+29,
+        "dekripsi": -1.2405754961807004e+30,
         "sesuai_acuan": false
       },
       {
-        "posisi_byte": 304890,
-        "status": 200,
-        "dekripsi": 3.641749141457756e+28,
-        "sesuai_acuan": false
-      },
-      {
-        "posisi_byte": 106352,
-        "status": 200,
-        "dekripsi": -5.334676931495704e+29,
-        "sesuai_acuan": false
-      },
-      {
-        "posisi_byte": 311213,
+        "posisi_byte": 304654,
         "status": 400
       },
       {
-        "posisi_byte": 137979,
+        "posisi_byte": 106116,
         "status": 200,
-        "dekripsi": -3.114754544511089e+29,
+        "dekripsi": -1.0315047838302568e+30,
         "sesuai_acuan": false
       },
       {
-        "posisi_byte": 314015,
+        "posisi_byte": 310977,
         "status": 400
       },
       {
-        "posisi_byte": 237003,
+        "posisi_byte": 137743,
+        "status": 200,
+        "dekripsi": 1.808493779321533e+30,
+        "sesuai_acuan": false
+      },
+      {
+        "posisi_byte": 313779,
+        "status": 200,
+        "dekripsi": 3.0875647753999743e+29,
+        "sesuai_acuan": false
+      },
+      {
+        "posisi_byte": 236767,
+        "status": 200,
+        "dekripsi": 5.119688867472871e+29,
+        "sesuai_acuan": false
+      },
+      {
+        "posisi_byte": 242129,
+        "status": 200,
+        "dekripsi": -3.5053661594834975e+29,
+        "sesuai_acuan": false
+      },
+      {
+        "posisi_byte": 225109,
+        "status": 200,
+        "dekripsi": 3.4710559850066994e+29,
+        "sesuai_acuan": false
+      },
+      {
+        "posisi_byte": 189472,
+        "status": 200,
+        "dekripsi": 5.6542356020377134e+29,
+        "sesuai_acuan": false
+      },
+      {
+        "posisi_byte": 284567,
         "status": 400
       },
       {
-        "posisi_byte": 242365,
+        "posisi_byte": 229306,
         "status": 200,
-        "dekripsi": -1.3984092370006416e+30,
+        "dekripsi": 3.775210792466623e+28,
         "sesuai_acuan": false
       },
       {
-        "posisi_byte": 225345,
+        "posisi_byte": 222816,
         "status": 200,
-        "dekripsi": 1.2277386483809299e+30,
+        "dekripsi": 9.935116529665927e+28,
         "sesuai_acuan": false
       },
       {
-        "posisi_byte": 189708,
+        "posisi_byte": 300041,
         "status": 200,
-        "dekripsi": 1.6747642197403645e+30,
+        "dekripsi": -4.8017302024157336e+29,
         "sesuai_acuan": false
       },
       {
-        "posisi_byte": 284803,
+        "posisi_byte": 270717,
         "status": 400
       },
       {
-        "posisi_byte": 229542,
-        "status": 200,
-        "dekripsi": 3.1106050852648933e+29,
-        "sesuai_acuan": false
-      },
-      {
-        "posisi_byte": 223052,
-        "status": 200,
-        "dekripsi": 1.2087281877025377e+30,
-        "sesuai_acuan": false
-      },
-      {
-        "posisi_byte": 300277,
-        "status": 400
-      },
-      {
-        "posisi_byte": 270953,
-        "status": 200,
-        "dekripsi": -2.7688501450546623e+29,
-        "sesuai_acuan": false
-      },
-      {
-        "posisi_byte": 283020,
+        "posisi_byte": 282784,
         "status": 400
       }
     ],
-    "diterima": 13,
-    "ditolak": 7,
+    "diterima": 14,
+    "ditolak": 6,
     "manipulasi_aljabar": {
-      "dekripsi": 1000000.0000000251,
+      "dekripsi": 999999.9999999487,
       "terdeteksi": false
     }
   }
