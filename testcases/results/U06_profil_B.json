@@ -1,0 +1,106 @@
+{
+  "skenario": "U06",
+  "profil": "B",
+  "lingkungan": {
+    "python": "3.11.3",
+    "tenseal": "0.3.18",
+    "os": "Windows-10-10.0.26300-SP0"
+  },
+  "masukan": {
+    "user_id": "alice",
+    "topup": "10000",
+    "product_id": "P001",
+    "quantity": 2
+  },
+  "langkah": [
+    "aktifkan alice dan topup 10000",
+    "beli P001 (harga 12500) sebanyak 2 tanpa diskon (tagihan 25000 > saldo 10000)",
+    "verifikasi server tetap mengurangi saldo menjadi sekitar -15000 dan klien menandai is_negative=True"
+  ],
+  "diharapkan": {
+    "tagihan_acuan": "25000",
+    "saldo_acuan": "-15000",
+    "is_negative": true,
+    "toleransi": 0.05
+  },
+  "aktual": {
+    "tagihan": {
+      "acuan_decimal": "25000",
+      "raw_value": 24999.999996800732,
+      "e_abs": 3.199268e-06,
+      "e_rel": 1.2797072e-10
+    },
+    "transact_is_negative": true,
+    "raw_value": -14999.999996800901,
+    "is_negative": true,
+    "galat_saldo": {
+      "acuan_decimal": "-15000",
+      "raw_value": -14999.999996800901,
+      "e_abs": 3.199099e-06,
+      "e_rel": 2.1327326666666667e-10
+    }
+  },
+  "contoh_json": {
+    "topup": {
+      "method": "POST",
+      "path": "/api/topup",
+      "request": {
+        "user_id": "alice",
+        "amount_ct": {
+          "snippet": "XqEQBAMCAAB0FQ4A...VwOMVlwcAA==",
+          "length_chars": 1230664
+        }
+      },
+      "status": 200,
+      "response": {
+        "user_id": "alice",
+        "balance_ct": {
+          "snippet": "XqEQBAMCAACUFQ4A...Vr/svtCB5+wA",
+          "length_chars": 1230704
+        }
+      }
+    },
+    "transact": {
+      "method": "POST",
+      "path": "/api/transact",
+      "request": {
+        "user_id": "alice",
+        "product_id": "P001",
+        "discount_code": null,
+        "quantity_ct": {
+          "snippet": "XqEQBAMCAADMFQ4A...Wi+6xKhYHgA=",
+          "length_chars": 1230780
+        },
+        "metadata_ct": {
+          "snippet": "XqEQBAMCAAAzFQ4A...c+Pk/DD5OgA=",
+          "length_chars": 1230576
+        }
+      },
+      "status": 201,
+      "response": {
+        "transaction_id": "95550658ee26439793854ff65f8f8919",
+        "bill_ct": {
+          "snippet": "XqEQBAMCAADZXAcA...PggAChpzAA==",
+          "length_chars": 643364
+        },
+        "balance_ct": {
+          "snippet": "XqEQBAMCAAAZXQcA...VLAdlafGAQA=",
+          "length_chars": 643448
+        }
+      }
+    },
+    "check_balance": {
+      "method": "GET",
+      "path": "/api/balance?user_id=alice",
+      "request": null,
+      "status": 200,
+      "response": {
+        "user_id": "alice",
+        "balance_ct": {
+          "snippet": "XqEQBAMCAAAZXQcA...VLAdlafGAQA=",
+          "length_chars": 643448
+        }
+      }
+    }
+  }
+}

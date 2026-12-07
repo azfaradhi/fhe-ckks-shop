@@ -1,0 +1,1973 @@
+{
+  "profil": "B",
+  "lingkungan": {
+    "python": "3.11.3",
+    "tenseal": "0.3.18",
+    "os": "Windows-10-10.0.26300-SP0",
+    "waktu": "2026-12-07T20:41:04+0700"
+  },
+  "batas_e_abs": "0.05",
+  "rangkaian": [
+    {
+      "kode": "R1",
+      "judul": "Contoh acuan tugas lalu campuran",
+      "user_id": "galat_B_R1_1796650884618",
+      "jumlah_operasi": 5,
+      "jumlah_topup": 2,
+      "jumlah_transaksi_tanpa_diskon": 1,
+      "jumlah_transaksi_diskon": 2,
+      "langkah": [
+        {
+          "langkah": 0,
+          "operasi": "activate",
+          "masukan": "Enc(0)",
+          "saldo": {
+            "acuan": "0",
+            "mentah": 5.651959381484807e-11,
+            "e_abs": 5.651959381484807e-11,
+            "e_rel": "tidak terdefinisi",
+            "dalam_batas": true,
+            "pembulatan_2_desimal_cocok": true
+          },
+          "ciphertext_saldo": {
+            "level": 3,
+            "skala_log2": 45.0
+          }
+        },
+        {
+          "langkah": 1,
+          "operasi": "topup",
+          "masukan": "100000",
+          "saldo": {
+            "acuan": "100000",
+            "mentah": 100000.00000000013,
+            "e_abs": 1.3e-10,
+            "e_rel": 1.3e-15,
+            "dalam_batas": true,
+            "pembulatan_2_desimal_cocok": true
+          },
+          "ciphertext_saldo": {
+            "level": 3,
+            "skala_log2": 45.0
+          }
+        },
+        {
+          "langkah": 2,
+          "operasi": "transact",
+          "masukan": "P001 x2 KOMBO",
+          "tagihan": {
+            "acuan": "22000.0",
+            "mentah": 21999.99999967966,
+            "e_abs": 3.2034e-07,
+            "e_rel": 1.4560909090909092e-11,
+            "dalam_batas": true,
+            "pembulatan_2_desimal_cocok": true
+          },
+          "ciphertext_tagihan": {
+            "level": 1,
+            "skala_log2": 45.0
+          },
+          "saldo": {
+            "acuan": "78000.0",
+            "mentah": 78000.0000003205,
+            "e_abs": 3.205e-07,
+            "e_rel": 4.108974358974359e-12,
+            "dalam_batas": true,
+            "pembulatan_2_desimal_cocok": true
+          },
+          "ciphertext_saldo": {
+            "level": 1,
+            "skala_log2": 45.0
+          }
+        },
+        {
+          "langkah": 3,
+          "operasi": "topup",
+          "masukan": "2500.75",
+          "saldo": {
+            "acuan": "80500.75",
+            "mentah": 80500.75000032061,
+            "e_abs": 3.2061e-07,
+            "e_rel": 3.982695813393043e-12,
+            "dalam_batas": true,
+            "pembulatan_2_desimal_cocok": true
+          },
+          "ciphertext_saldo": {
+            "level": 1,
+            "skala_log2": 45.0
+          }
+        },
+        {
+          "langkah": 4,
+          "operasi": "transact",
+          "masukan": "P002 x3 tanpa diskon",
+          "tagihan": {
+            "acuan": "24000",
+            "mentah": 24000.000000474138,
+            "e_abs": 4.74138e-07,
+            "e_rel": 1.975575e-11,
+            "dalam_batas": true,
+            "pembulatan_2_desimal_cocok": true
+          },
+          "ciphertext_tagihan": {
+            "level": 1,
+            "skala_log2": 45.0
+          },
+          "saldo": {
+            "acuan": "56500.75",
+            "mentah": 56500.749999846434,
+            "e_abs": 1.53566e-07,
+            "e_rel": 2.717946221952806e-12,
+            "dalam_batas": true,
+            "pembulatan_2_desimal_cocok": true
+          },
+          "ciphertext_saldo": {
+            "level": 1,
+            "skala_log2": 45.0
+          }
+        },
+        {
+          "langkah": 5,
+          "operasi": "transact",
+          "masukan": "P004 x1 HEMAT10",
+          "tagihan": {
+            "acuan": "15975.45",
+            "mentah": 15975.450003537853,
+            "e_abs": 3.537853e-06,
+            "e_rel": 2.2145560844921426e-10,
+            "dalam_batas": true,
+            "pembulatan_2_desimal_cocok": true
+          },
+          "ciphertext_tagihan": {
+            "level": 1,
+            "skala_log2": 45.0
+          },
+          "saldo": {
+            "acuan": "40525.30",
+            "mentah": 40525.2999963086,
+            "e_abs": 3.6914e-06,
+            "e_rel": 9.108877664076516e-11,
+            "dalam_batas": true,
+            "pembulatan_2_desimal_cocok": true
+          },
+          "ciphertext_saldo": {
+            "level": 1,
+            "skala_log2": 45.0
+          }
+        }
+      ],
+      "riwayat": {
+        "jumlah": 3,
+        "diharapkan": 3,
+        "pemeriksaan": [
+          {
+            "transaction_id_cocok": true,
+            "tagihan": {
+              "acuan": "22000.0",
+              "mentah": 21999.99999967966,
+              "e_abs": 3.2034e-07,
+              "e_rel": 1.4560909090909092e-11,
+              "dalam_batas": true,
+              "pembulatan_2_desimal_cocok": true
+            },
+            "metadata_mentah": [
+              1.0000000001126246,
+              2.0000000001979306,
+              3.000000000141571
+            ],
+            "metadata_pulih": true
+          },
+          {
+            "transaction_id_cocok": true,
+            "tagihan": {
+              "acuan": "24000",
+              "mentah": 24000.000000474138,
+              "e_abs": 4.74138e-07,
+              "e_rel": 1.975575e-11,
+              "dalam_batas": true,
+              "pembulatan_2_desimal_cocok": true
+            },
+            "metadata_mentah": [
+              1.9999999999592213,
+              3.0000000000856053,
+              -2.9741029534311486e-11
+            ],
+            "metadata_pulih": true
+          },
+          {
+            "transaction_id_cocok": true,
+            "tagihan": {
+              "acuan": "15975.45",
+              "mentah": 15975.450003537853,
+              "e_abs": 3.537853e-06,
+              "e_rel": 2.2145560844921426e-10,
+              "dalam_batas": true,
+              "pembulatan_2_desimal_cocok": true
+            },
+            "metadata_mentah": [
+              4.0000000000447695,
+              1.0000000000183797,
+              0.999999999865982
+            ],
+            "metadata_pulih": true
+          }
+        ]
+      },
+      "ringkasan": {
+        "e_abs_saldo_maks": 3.6914e-06,
+        "e_abs_saldo_akhir": 3.6914e-06,
+        "e_abs_tagihan_maks": 3.537853e-06,
+        "semua_dalam_batas": true,
+        "riwayat_lengkap_dan_pulih": true
+      }
+    },
+    {
+      "kode": "R2",
+      "judul": "Topup desimal dan harga desimal",
+      "user_id": "galat_B_R2_1796650889024",
+      "jumlah_operasi": 6,
+      "jumlah_topup": 4,
+      "jumlah_transaksi_tanpa_diskon": 0,
+      "jumlah_transaksi_diskon": 2,
+      "langkah": [
+        {
+          "langkah": 0,
+          "operasi": "activate",
+          "masukan": "Enc(0)",
+          "saldo": {
+            "acuan": "0",
+            "mentah": -5.057675180498398e-11,
+            "e_abs": 5.057675180498398e-11,
+            "e_rel": "tidak terdefinisi",
+            "dalam_batas": true,
+            "pembulatan_2_desimal_cocok": true
+          },
+          "ciphertext_saldo": {
+            "level": 3,
+            "skala_log2": 45.0
+          }
+        },
+        {
+          "langkah": 1,
+          "operasi": "topup",
+          "masukan": "12500.75",
+          "saldo": {
+            "acuan": "12500.75",
+            "mentah": 12500.749999999854,
+            "e_abs": 1.46e-10,
+            "e_rel": 1.1679299242045477e-14,
+            "dalam_batas": true,
+            "pembulatan_2_desimal_cocok": true
+          },
+          "ciphertext_saldo": {
+            "level": 3,
+            "skala_log2": 45.0
+          }
+        },
+        {
+          "langkah": 2,
+          "operasi": "topup",
+          "masukan": "12500.75",
+          "saldo": {
+            "acuan": "25001.50",
+            "mentah": 25001.49999999985,
+            "e_abs": 1.5e-10,
+            "e_rel": 5.999640021598704e-15,
+            "dalam_batas": true,
+            "pembulatan_2_desimal_cocok": true
+          },
+          "ciphertext_saldo": {
+            "level": 3,
+            "skala_log2": 45.0
+          }
+        },
+        {
+          "langkah": 3,
+          "operasi": "topup",
+          "masukan": "0.25",
+          "saldo": {
+            "acuan": "25001.75",
+            "mentah": 25001.749999999873,
+            "e_abs": 1.27e-10,
+            "e_rel": 5.0796444248902575e-15,
+            "dalam_batas": true,
+            "pembulatan_2_desimal_cocok": true
+          },
+          "ciphertext_saldo": {
+            "level": 3,
+            "skala_log2": 45.0
+          }
+        },
+        {
+          "langkah": 4,
+          "operasi": "transact",
+          "masukan": "P004 x2 POTONG500",
+          "tagihan": {
+            "acuan": "35001.0",
+            "mentah": 35000.99999505463,
+            "e_abs": 4.94537e-06,
+            "e_rel": 1.4129224879289164e-10,
+            "dalam_batas": true,
+            "pembulatan_2_desimal_cocok": true
+          },
+          "ciphertext_tagihan": {
+            "level": 1,
+            "skala_log2": 45.0
+          },
+          "saldo": {
+            "acuan": "-9999.25",
+            "mentah": -9999.249995054759,
+            "e_abs": 4.945241e-06,
+            "e_rel": 4.945611920894067e-10,
+            "dalam_batas": true,
+            "pembulatan_2_desimal_cocok": true
+          },
+          "ciphertext_saldo": {
+            "level": 1,
+            "skala_log2": 45.0
+          }
+        },
+        {
+          "langkah": 5,
+          "operasi": "topup",
+          "masukan": "999.99",
+          "saldo": {
+            "acuan": "-8999.26",
+            "mentah": -8999.259995054721,
+            "e_abs": 4.945279e-06,
+            "e_rel": 5.49520627251574e-10,
+            "dalam_batas": true,
+            "pembulatan_2_desimal_cocok": true
+          },
+          "ciphertext_saldo": {
+            "level": 1,
+            "skala_log2": 45.0
+          }
+        },
+        {
+          "langkah": 6,
+          "operasi": "transact",
+          "masukan": "P004 x3 SUPER25",
+          "tagihan": {
+            "acuan": "38938.625",
+            "mentah": 38938.62500250159,
+            "e_abs": 2.50159e-06,
+            "e_rel": 6.424443595530145e-11,
+            "dalam_batas": true,
+            "pembulatan_2_desimal_cocok": false
+          },
+          "ciphertext_tagihan": {
+            "level": 1,
+            "skala_log2": 45.0
+          },
+          "saldo": {
+            "acuan": "-47937.885",
+            "mentah": -47937.88499755631,
+            "e_abs": 2.44369e-06,
+            "e_rel": 5.0976174689392326e-11,
+            "dalam_batas": true,
+            "pembulatan_2_desimal_cocok": true
+          },
+          "ciphertext_saldo": {
+            "level": 1,
+            "skala_log2": 45.0
+          }
+        }
+      ],
+      "riwayat": {
+        "jumlah": 2,
+        "diharapkan": 2,
+        "pemeriksaan": [
+          {
+            "transaction_id_cocok": true,
+            "tagihan": {
+              "acuan": "35001.0",
+              "mentah": 35000.99999505463,
+              "e_abs": 4.94537e-06,
+              "e_rel": 1.4129224879289164e-10,
+              "dalam_batas": true,
+              "pembulatan_2_desimal_cocok": true
+            },
+            "metadata_mentah": [
+              4.000000000092188,
+              1.9999999999804123,
+              2.000000000008184
+            ],
+            "metadata_pulih": true
+          },
+          {
+            "transaction_id_cocok": true,
+            "tagihan": {
+              "acuan": "38938.625",
+              "mentah": 38938.62500250159,
+              "e_abs": 2.50159e-06,
+              "e_rel": 6.424443595530145e-11,
+              "dalam_batas": true,
+              "pembulatan_2_desimal_cocok": false
+            },
+            "metadata_mentah": [
+              4.000000000054424,
+              3.0000000000638294,
+              3.9999999999883515
+            ],
+            "metadata_pulih": true
+          }
+        ]
+      },
+      "ringkasan": {
+        "e_abs_saldo_maks": 4.945279e-06,
+        "e_abs_saldo_akhir": 2.44369e-06,
+        "e_abs_tagihan_maks": 4.94537e-06,
+        "semua_dalam_batas": true,
+        "riwayat_lengkap_dan_pulih": true
+      }
+    },
+    {
+      "kode": "R3",
+      "judul": "Transaksi tanpa diskon",
+      "user_id": "galat_B_R3_1796650893631",
+      "jumlah_operasi": 6,
+      "jumlah_topup": 2,
+      "jumlah_transaksi_tanpa_diskon": 4,
+      "jumlah_transaksi_diskon": 0,
+      "langkah": [
+        {
+          "langkah": 0,
+          "operasi": "activate",
+          "masukan": "Enc(0)",
+          "saldo": {
+            "acuan": "0",
+            "mentah": 5.884234800186095e-11,
+            "e_abs": 5.884234800186095e-11,
+            "e_rel": "tidak terdefinisi",
+            "dalam_batas": true,
+            "pembulatan_2_desimal_cocok": true
+          },
+          "ciphertext_saldo": {
+            "level": 3,
+            "skala_log2": 45.0
+          }
+        },
+        {
+          "langkah": 1,
+          "operasi": "topup",
+          "masukan": "500000",
+          "saldo": {
+            "acuan": "500000",
+            "mentah": 500000.0,
+            "e_abs": 0.0,
+            "e_rel": 0.0,
+            "dalam_batas": true,
+            "pembulatan_2_desimal_cocok": true
+          },
+          "ciphertext_saldo": {
+            "level": 3,
+            "skala_log2": 45.0
+          }
+        },
+        {
+          "langkah": 2,
+          "operasi": "transact",
+          "masukan": "P003 x4 tanpa diskon",
+          "tagihan": {
+            "acuan": "180000",
+            "mentah": 180000.00000628905,
+            "e_abs": 6.28905e-06,
+            "e_rel": 3.493916666666667e-11,
+            "dalam_batas": true,
+            "pembulatan_2_desimal_cocok": true
+          },
+          "ciphertext_tagihan": {
+            "level": 1,
+            "skala_log2": 45.0
+          },
+          "saldo": {
+            "acuan": "320000",
+            "mentah": 319999.99999371095,
+            "e_abs": 6.28905e-06,
+            "e_rel": 1.965328125e-11,
+            "dalam_batas": true,
+            "pembulatan_2_desimal_cocok": true
+          },
+          "ciphertext_saldo": {
+            "level": 1,
+            "skala_log2": 45.0
+          }
+        },
+        {
+          "langkah": 3,
+          "operasi": "transact",
+          "masukan": "P001 x1 tanpa diskon",
+          "tagihan": {
+            "acuan": "12500",
+            "mentah": 12499.99999811169,
+            "e_abs": 1.88831e-06,
+            "e_rel": 1.510648e-10,
+            "dalam_batas": true,
+            "pembulatan_2_desimal_cocok": true
+          },
+          "ciphertext_tagihan": {
+            "level": 1,
+            "skala_log2": 45.0
+          },
+          "saldo": {
+            "acuan": "307500",
+            "mentah": 307499.9999955993,
+            "e_abs": 4.4007e-06,
+            "e_rel": 1.4311219512195122e-11,
+            "dalam_batas": true,
+            "pembulatan_2_desimal_cocok": true
+          },
+          "ciphertext_saldo": {
+            "level": 1,
+            "skala_log2": 45.0
+          }
+        },
+        {
+          "langkah": 4,
+          "operasi": "transact",
+          "masukan": "P002 x10 tanpa diskon",
+          "tagihan": {
+            "acuan": "80000",
+            "mentah": 80000.00000933291,
+            "e_abs": 9.33291e-06,
+            "e_rel": 1.16661375e-10,
+            "dalam_batas": true,
+            "pembulatan_2_desimal_cocok": true
+          },
+          "ciphertext_tagihan": {
+            "level": 1,
+            "skala_log2": 45.0
+          },
+          "saldo": {
+            "acuan": "227500",
+            "mentah": 227499.99998626637,
+            "e_abs": 1.373363e-05,
+            "e_rel": 6.03676043956044e-11,
+            "dalam_batas": true,
+            "pembulatan_2_desimal_cocok": true
+          },
+          "ciphertext_saldo": {
+            "level": 1,
+            "skala_log2": 45.0
+          }
+        },
+        {
+          "langkah": 5,
+          "operasi": "topup",
+          "masukan": "1000",
+          "saldo": {
+            "acuan": "228500",
+            "mentah": 228499.99998626625,
+            "e_abs": 1.373375e-05,
+            "e_rel": 6.010393873085339e-11,
+            "dalam_batas": true,
+            "pembulatan_2_desimal_cocok": true
+          },
+          "ciphertext_saldo": {
+            "level": 1,
+            "skala_log2": 45.0
+          }
+        },
+        {
+          "langkah": 6,
+          "operasi": "transact",
+          "masukan": "P004 x2 tanpa diskon",
+          "tagihan": {
+            "acuan": "35501.0",
+            "mentah": 35501.00000179121,
+            "e_abs": 1.79121e-06,
+            "e_rel": 5.0455198445114224e-11,
+            "dalam_batas": true,
+            "pembulatan_2_desimal_cocok": true
+          },
+          "ciphertext_tagihan": {
+            "level": 1,
+            "skala_log2": 45.0
+          },
+          "saldo": {
+            "acuan": "192999.0",
+            "mentah": 192998.99998447506,
+            "e_abs": 1.552494e-05,
+            "e_rel": 8.044052041720423e-11,
+            "dalam_batas": true,
+            "pembulatan_2_desimal_cocok": true
+          },
+          "ciphertext_saldo": {
+            "level": 1,
+            "skala_log2": 45.0
+          }
+        }
+      ],
+      "riwayat": {
+        "jumlah": 4,
+        "diharapkan": 4,
+        "pemeriksaan": [
+          {
+            "transaction_id_cocok": true,
+            "tagihan": {
+              "acuan": "180000",
+              "mentah": 180000.00000628905,
+              "e_abs": 6.28905e-06,
+              "e_rel": 3.493916666666667e-11,
+              "dalam_batas": true,
+              "pembulatan_2_desimal_cocok": true
+            },
+            "metadata_mentah": [
+              2.999999999972668,
+              4.000000000015952,
+              -8.624638879728556e-11
+            ],
+            "metadata_pulih": true
+          },
+          {
+            "transaction_id_cocok": true,
+            "tagihan": {
+              "acuan": "12500",
+              "mentah": 12499.99999811169,
+              "e_abs": 1.88831e-06,
+              "e_rel": 1.510648e-10,
+              "dalam_batas": true,
+              "pembulatan_2_desimal_cocok": true
+            },
+            "metadata_mentah": [
+              0.9999999999190063,
+              0.999999999994444,
+              -9.98973005752305e-11
+            ],
+            "metadata_pulih": true
+          },
+          {
+            "transaction_id_cocok": true,
+            "tagihan": {
+              "acuan": "80000",
+              "mentah": 80000.00000933291,
+              "e_abs": 9.33291e-06,
+              "e_rel": 1.16661375e-10,
+              "dalam_batas": true,
+              "pembulatan_2_desimal_cocok": true
+            },
+            "metadata_mentah": [
+              2.000000000066583,
+              10.000000000037566,
+              3.152220886005839e-11
+            ],
+            "metadata_pulih": true
+          },
+          {
+            "transaction_id_cocok": true,
+            "tagihan": {
+              "acuan": "35501.0",
+              "mentah": 35501.00000179121,
+              "e_abs": 1.79121e-06,
+              "e_rel": 5.0455198445114224e-11,
+              "dalam_batas": true,
+              "pembulatan_2_desimal_cocok": true
+            },
+            "metadata_mentah": [
+              4.000000000133898,
+              1.9999999999014162,
+              1.5908691596828894e-12
+            ],
+            "metadata_pulih": true
+          }
+        ]
+      },
+      "ringkasan": {
+        "e_abs_saldo_maks": 1.552494e-05,
+        "e_abs_saldo_akhir": 1.552494e-05,
+        "e_abs_tagihan_maks": 9.33291e-06,
+        "semua_dalam_batas": true,
+        "riwayat_lengkap_dan_pulih": true
+      }
+    },
+    {
+      "kode": "R4",
+      "judul": "Semua jenis diskon (persentase, tetap, kombinasi)",
+      "user_id": "galat_B_R4_1796650899534",
+      "jumlah_operasi": 6,
+      "jumlah_topup": 2,
+      "jumlah_transaksi_tanpa_diskon": 0,
+      "jumlah_transaksi_diskon": 4,
+      "langkah": [
+        {
+          "langkah": 0,
+          "operasi": "activate",
+          "masukan": "Enc(0)",
+          "saldo": {
+            "acuan": "0",
+            "mentah": -3.552829084702628e-11,
+            "e_abs": 3.552829084702628e-11,
+            "e_rel": "tidak terdefinisi",
+            "dalam_batas": true,
+            "pembulatan_2_desimal_cocok": true
+          },
+          "ciphertext_saldo": {
+            "level": 3,
+            "skala_log2": 45.0
+          }
+        },
+        {
+          "langkah": 1,
+          "operasi": "topup",
+          "masukan": "300000",
+          "saldo": {
+            "acuan": "300000",
+            "mentah": 300000.0,
+            "e_abs": 0.0,
+            "e_rel": 0.0,
+            "dalam_batas": true,
+            "pembulatan_2_desimal_cocok": true
+          },
+          "ciphertext_saldo": {
+            "level": 3,
+            "skala_log2": 45.0
+          }
+        },
+        {
+          "langkah": 2,
+          "operasi": "transact",
+          "masukan": "P001 x2 HEMAT10",
+          "tagihan": {
+            "acuan": "22500.0",
+            "mentah": 22499.999998557854,
+            "e_abs": 1.442146e-06,
+            "e_rel": 6.409537777777778e-11,
+            "dalam_batas": true,
+            "pembulatan_2_desimal_cocok": true
+          },
+          "ciphertext_tagihan": {
+            "level": 1,
+            "skala_log2": 45.0
+          },
+          "saldo": {
+            "acuan": "277500.0",
+            "mentah": 277500.000001442,
+            "e_abs": 1.442e-06,
+            "e_rel": 5.196396396396396e-12,
+            "dalam_batas": true,
+            "pembulatan_2_desimal_cocok": true
+          },
+          "ciphertext_saldo": {
+            "level": 1,
+            "skala_log2": 45.0
+          }
+        },
+        {
+          "langkah": 3,
+          "operasi": "transact",
+          "masukan": "P002 x5 POTONG500",
+          "tagihan": {
+            "acuan": "39500",
+            "mentah": 39500.000000119966,
+            "e_abs": 1.19966e-07,
+            "e_rel": 3.037113924050633e-12,
+            "dalam_batas": true,
+            "pembulatan_2_desimal_cocok": true
+          },
+          "ciphertext_tagihan": {
+            "level": 1,
+            "skala_log2": 45.0
+          },
+          "saldo": {
+            "acuan": "238000.0",
+            "mentah": 238000.0000013221,
+            "e_abs": 1.3221e-06,
+            "e_rel": 5.555042016806722e-12,
+            "dalam_batas": true,
+            "pembulatan_2_desimal_cocok": true
+          },
+          "ciphertext_saldo": {
+            "level": 1,
+            "skala_log2": 45.0
+          }
+        },
+        {
+          "langkah": 4,
+          "operasi": "transact",
+          "masukan": "P003 x1 KOMBO",
+          "tagihan": {
+            "acuan": "40000.0",
+            "mentah": 40000.00000381328,
+            "e_abs": 3.81328e-06,
+            "e_rel": 9.5332e-11,
+            "dalam_batas": true,
+            "pembulatan_2_desimal_cocok": true
+          },
+          "ciphertext_tagihan": {
+            "level": 1,
+            "skala_log2": 45.0
+          },
+          "saldo": {
+            "acuan": "198000.0",
+            "mentah": 197999.9999975089,
+            "e_abs": 2.4911e-06,
+            "e_rel": 1.2581313131313131e-11,
+            "dalam_batas": true,
+            "pembulatan_2_desimal_cocok": true
+          },
+          "ciphertext_saldo": {
+            "level": 1,
+            "skala_log2": 45.0
+          }
+        },
+        {
+          "langkah": 5,
+          "operasi": "transact",
+          "masukan": "P004 x4 SUPER25",
+          "tagihan": {
+            "acuan": "52251.500",
+            "mentah": 52251.50000478651,
+            "e_abs": 4.78651e-06,
+            "e_rel": 9.160521707510789e-11,
+            "dalam_batas": true,
+            "pembulatan_2_desimal_cocok": true
+          },
+          "ciphertext_tagihan": {
+            "level": 1,
+            "skala_log2": 45.0
+          },
+          "saldo": {
+            "acuan": "145748.500",
+            "mentah": 145748.49999272235,
+            "e_abs": 7.27765e-06,
+            "e_rel": 4.9932932414398774e-11,
+            "dalam_batas": true,
+            "pembulatan_2_desimal_cocok": true
+          },
+          "ciphertext_saldo": {
+            "level": 1,
+            "skala_log2": 45.0
+          }
+        },
+        {
+          "langkah": 6,
+          "operasi": "topup",
+          "masukan": "99.99",
+          "saldo": {
+            "acuan": "145848.490",
+            "mentah": 145848.48999272232,
+            "e_abs": 7.27768e-06,
+            "e_rel": 4.989890536405279e-11,
+            "dalam_batas": true,
+            "pembulatan_2_desimal_cocok": true
+          },
+          "ciphertext_saldo": {
+            "level": 1,
+            "skala_log2": 45.0
+          }
+        }
+      ],
+      "riwayat": {
+        "jumlah": 4,
+        "diharapkan": 4,
+        "pemeriksaan": [
+          {
+            "transaction_id_cocok": true,
+            "tagihan": {
+              "acuan": "22500.0",
+              "mentah": 22499.999998557854,
+              "e_abs": 1.442146e-06,
+              "e_rel": 6.409537777777778e-11,
+              "dalam_batas": true,
+              "pembulatan_2_desimal_cocok": true
+            },
+            "metadata_mentah": [
+              0.9999999998630862,
+              2.0000000000214264,
+              0.999999999963087
+            ],
+            "metadata_pulih": true
+          },
+          {
+            "transaction_id_cocok": true,
+            "tagihan": {
+              "acuan": "39500",
+              "mentah": 39500.000000119966,
+              "e_abs": 1.19966e-07,
+              "e_rel": 3.037113924050633e-12,
+              "dalam_batas": true,
+              "pembulatan_2_desimal_cocok": true
+            },
+            "metadata_mentah": [
+              2.00000000000074,
+              5.0000000000032765,
+              1.999999999920551
+            ],
+            "metadata_pulih": true
+          },
+          {
+            "transaction_id_cocok": true,
+            "tagihan": {
+              "acuan": "40000.0",
+              "mentah": 40000.00000381328,
+              "e_abs": 3.81328e-06,
+              "e_rel": 9.5332e-11,
+              "dalam_batas": true,
+              "pembulatan_2_desimal_cocok": true
+            },
+            "metadata_mentah": [
+              3.0000000003032397,
+              1.000000000189032,
+              2.9999999999181304
+            ],
+            "metadata_pulih": true
+          },
+          {
+            "transaction_id_cocok": true,
+            "tagihan": {
+              "acuan": "52251.500",
+              "mentah": 52251.50000478651,
+              "e_abs": 4.78651e-06,
+              "e_rel": 9.160521707510789e-11,
+              "dalam_batas": true,
+              "pembulatan_2_desimal_cocok": true
+            },
+            "metadata_mentah": [
+              4.000000000111829,
+              3.9999999999614433,
+              4.000000000056672
+            ],
+            "metadata_pulih": true
+          }
+        ]
+      },
+      "ringkasan": {
+        "e_abs_saldo_maks": 7.27768e-06,
+        "e_abs_saldo_akhir": 7.27768e-06,
+        "e_abs_tagihan_maks": 4.78651e-06,
+        "semua_dalam_batas": true,
+        "riwayat_lengkap_dan_pulih": true
+      }
+    },
+    {
+      "kode": "R5",
+      "judul": "Saldo negatif lalu dipulihkan",
+      "user_id": "galat_B_R5_1796650904212",
+      "jumlah_operasi": 5,
+      "jumlah_topup": 2,
+      "jumlah_transaksi_tanpa_diskon": 2,
+      "jumlah_transaksi_diskon": 1,
+      "langkah": [
+        {
+          "langkah": 0,
+          "operasi": "activate",
+          "masukan": "Enc(0)",
+          "saldo": {
+            "acuan": "0",
+            "mentah": -4.717841062796754e-11,
+            "e_abs": 4.717841062796754e-11,
+            "e_rel": "tidak terdefinisi",
+            "dalam_batas": true,
+            "pembulatan_2_desimal_cocok": true
+          },
+          "ciphertext_saldo": {
+            "level": 3,
+            "skala_log2": 45.0
+          }
+        },
+        {
+          "langkah": 1,
+          "operasi": "topup",
+          "masukan": "50000",
+          "saldo": {
+            "acuan": "50000",
+            "mentah": 49999.99999999998,
+            "e_abs": 2e-11,
+            "e_rel": 4e-16,
+            "dalam_batas": true,
+            "pembulatan_2_desimal_cocok": true
+          },
+          "ciphertext_saldo": {
+            "level": 3,
+            "skala_log2": 45.0
+          }
+        },
+        {
+          "langkah": 2,
+          "operasi": "transact",
+          "masukan": "P003 x2 tanpa diskon",
+          "tagihan": {
+            "acuan": "90000",
+            "mentah": 89999.9999949899,
+            "e_abs": 5.0101e-06,
+            "e_rel": 5.5667777777777777e-11,
+            "dalam_batas": true,
+            "pembulatan_2_desimal_cocok": true
+          },
+          "ciphertext_tagihan": {
+            "level": 1,
+            "skala_log2": 45.0
+          },
+          "saldo": {
+            "acuan": "-40000",
+            "mentah": -39999.99999498993,
+            "e_abs": 5.01007e-06,
+            "e_rel": 1.2525175e-10,
+            "dalam_batas": true,
+            "pembulatan_2_desimal_cocok": true
+          },
+          "ciphertext_saldo": {
+            "level": 1,
+            "skala_log2": 45.0
+          }
+        },
+        {
+          "langkah": 3,
+          "operasi": "topup",
+          "masukan": "45000",
+          "saldo": {
+            "acuan": "5000",
+            "mentah": 5000.000005010011,
+            "e_abs": 5.010011e-06,
+            "e_rel": 1.0020022e-09,
+            "dalam_batas": true,
+            "pembulatan_2_desimal_cocok": true
+          },
+          "ciphertext_saldo": {
+            "level": 1,
+            "skala_log2": 45.0
+          }
+        },
+        {
+          "langkah": 4,
+          "operasi": "transact",
+          "masukan": "P002 x1 KOMBO",
+          "tagihan": {
+            "acuan": "6700.0",
+            "mentah": 6699.999999663274,
+            "e_abs": 3.36726e-07,
+            "e_rel": 5.0257611940298505e-11,
+            "dalam_batas": true,
+            "pembulatan_2_desimal_cocok": true
+          },
+          "ciphertext_tagihan": {
+            "level": 1,
+            "skala_log2": 45.0
+          },
+          "saldo": {
+            "acuan": "-1700.0",
+            "mentah": -1699.9999946532641,
+            "e_abs": 5.3467359e-06,
+            "e_rel": 3.1451387647058822e-09,
+            "dalam_batas": true,
+            "pembulatan_2_desimal_cocok": true
+          },
+          "ciphertext_saldo": {
+            "level": 1,
+            "skala_log2": 45.0
+          }
+        },
+        {
+          "langkah": 5,
+          "operasi": "transact",
+          "masukan": "P001 x1 tanpa diskon",
+          "tagihan": {
+            "acuan": "12500",
+            "mentah": 12500.000002434406,
+            "e_abs": 2.434406e-06,
+            "e_rel": 1.9475248e-10,
+            "dalam_batas": true,
+            "pembulatan_2_desimal_cocok": true
+          },
+          "ciphertext_tagihan": {
+            "level": 1,
+            "skala_log2": 45.0
+          },
+          "saldo": {
+            "acuan": "-14200.0",
+            "mentah": -14199.999997087669,
+            "e_abs": 2.912331e-06,
+            "e_rel": 2.0509373239436618e-10,
+            "dalam_batas": true,
+            "pembulatan_2_desimal_cocok": true
+          },
+          "ciphertext_saldo": {
+            "level": 1,
+            "skala_log2": 45.0
+          }
+        }
+      ],
+      "riwayat": {
+        "jumlah": 3,
+        "diharapkan": 3,
+        "pemeriksaan": [
+          {
+            "transaction_id_cocok": true,
+            "tagihan": {
+              "acuan": "90000",
+              "mentah": 89999.9999949899,
+              "e_abs": 5.0101e-06,
+              "e_rel": 5.5667777777777777e-11,
+              "dalam_batas": true,
+              "pembulatan_2_desimal_cocok": true
+            },
+            "metadata_mentah": [
+              2.9999999999692815,
+              1.999999999964734,
+              6.95776318499367e-11
+            ],
+            "metadata_pulih": true
+          },
+          {
+            "transaction_id_cocok": true,
+            "tagihan": {
+              "acuan": "6700.0",
+              "mentah": 6699.999999663274,
+              "e_abs": 3.36726e-07,
+              "e_rel": 5.0257611940298505e-11,
+              "dalam_batas": true,
+              "pembulatan_2_desimal_cocok": true
+            },
+            "metadata_mentah": [
+              2.000000000003103,
+              1.0000000000451963,
+              3.0000000000394036
+            ],
+            "metadata_pulih": true
+          },
+          {
+            "transaction_id_cocok": true,
+            "tagihan": {
+              "acuan": "12500",
+              "mentah": 12500.000002434406,
+              "e_abs": 2.434406e-06,
+              "e_rel": 1.9475248e-10,
+              "dalam_batas": true,
+              "pembulatan_2_desimal_cocok": true
+            },
+            "metadata_mentah": [
+              1.0000000000703735,
+              1.000000000106756,
+              -1.1099664364316122e-10
+            ],
+            "metadata_pulih": true
+          }
+        ]
+      },
+      "ringkasan": {
+        "e_abs_saldo_maks": 5.3467359e-06,
+        "e_abs_saldo_akhir": 2.912331e-06,
+        "e_abs_tagihan_maks": 5.0101e-06,
+        "semua_dalam_batas": true,
+        "riwayat_lengkap_dan_pulih": true
+      }
+    },
+    {
+      "kode": "R6",
+      "judul": "Rangkaian panjang 20 operasi",
+      "user_id": "galat_B_R6_1796650909026",
+      "jumlah_operasi": 20,
+      "jumlah_topup": 5,
+      "jumlah_transaksi_tanpa_diskon": 5,
+      "jumlah_transaksi_diskon": 10,
+      "langkah": [
+        {
+          "langkah": 0,
+          "operasi": "activate",
+          "masukan": "Enc(0)",
+          "saldo": {
+            "acuan": "0",
+            "mentah": 3.870691841992467e-11,
+            "e_abs": 3.870691841992467e-11,
+            "e_rel": "tidak terdefinisi",
+            "dalam_batas": true,
+            "pembulatan_2_desimal_cocok": true
+          },
+          "ciphertext_saldo": {
+            "level": 3,
+            "skala_log2": 45.0
+          }
+        },
+        {
+          "langkah": 1,
+          "operasi": "topup",
+          "masukan": "10000.5",
+          "saldo": {
+            "acuan": "10000.5",
+            "mentah": 10000.500000000115,
+            "e_abs": 1.15e-10,
+            "e_rel": 1.1499425028748563e-14,
+            "dalam_batas": true,
+            "pembulatan_2_desimal_cocok": true
+          },
+          "ciphertext_saldo": {
+            "level": 3,
+            "skala_log2": 45.0
+          }
+        },
+        {
+          "langkah": 2,
+          "operasi": "transact",
+          "masukan": "P001 x1 SUPER25",
+          "tagihan": {
+            "acuan": "8375.00",
+            "mentah": 8374.999998925025,
+            "e_abs": 1.074975e-06,
+            "e_rel": 1.2835522388059701e-10,
+            "dalam_batas": true,
+            "pembulatan_2_desimal_cocok": true
+          },
+          "ciphertext_tagihan": {
+            "level": 1,
+            "skala_log2": 45.0
+          },
+          "saldo": {
+            "acuan": "1625.50",
+            "mentah": 1625.5000010750894,
+            "e_abs": 1.0750894e-06,
+            "e_rel": 6.613899723162104e-10,
+            "dalam_batas": true,
+            "pembulatan_2_desimal_cocok": true
+          },
+          "ciphertext_saldo": {
+            "level": 1,
+            "skala_log2": 45.0
+          }
+        },
+        {
+          "langkah": 3,
+          "operasi": "transact",
+          "masukan": "P002 x2 tanpa diskon",
+          "tagihan": {
+            "acuan": "16000",
+            "mentah": 15999.999998841062,
+            "e_abs": 1.158938e-06,
+            "e_rel": 7.2433625e-11,
+            "dalam_batas": true,
+            "pembulatan_2_desimal_cocok": true
+          },
+          "ciphertext_tagihan": {
+            "level": 1,
+            "skala_log2": 45.0
+          },
+          "saldo": {
+            "acuan": "-14374.50",
+            "mentah": -14374.499997765972,
+            "e_abs": 2.234028e-06,
+            "e_rel": 1.554160492538871e-10,
+            "dalam_batas": true,
+            "pembulatan_2_desimal_cocok": true
+          },
+          "ciphertext_saldo": {
+            "level": 1,
+            "skala_log2": 45.0
+          }
+        },
+        {
+          "langkah": 4,
+          "operasi": "transact",
+          "masukan": "P004 x1 KOMBO",
+          "tagihan": {
+            "acuan": "15475.45",
+            "mentah": 15475.45000168527,
+            "e_abs": 1.68527e-06,
+            "e_rel": 1.0889957965681128e-10,
+            "dalam_batas": true,
+            "pembulatan_2_desimal_cocok": true
+          },
+          "ciphertext_tagihan": {
+            "level": 1,
+            "skala_log2": 45.0
+          },
+          "saldo": {
+            "acuan": "-29849.95",
+            "mentah": -29849.949999451248,
+            "e_abs": 5.48752e-07,
+            "e_rel": 1.8383682384727614e-11,
+            "dalam_batas": true,
+            "pembulatan_2_desimal_cocok": true
+          },
+          "ciphertext_saldo": {
+            "level": 1,
+            "skala_log2": 45.0
+          }
+        },
+        {
+          "langkah": 5,
+          "operasi": "topup",
+          "masukan": "10000.5",
+          "saldo": {
+            "acuan": "-19849.45",
+            "mentah": -19849.449999451223,
+            "e_abs": 5.48777e-07,
+            "e_rel": 2.7646962510296254e-11,
+            "dalam_batas": true,
+            "pembulatan_2_desimal_cocok": true
+          },
+          "ciphertext_saldo": {
+            "level": 1,
+            "skala_log2": 45.0
+          }
+        },
+        {
+          "langkah": 6,
+          "operasi": "transact",
+          "masukan": "P001 x1 SUPER25",
+          "tagihan": {
+            "acuan": "8375.00",
+            "mentah": 8374.999998269515,
+            "e_abs": 1.730485e-06,
+            "e_rel": 2.0662507462686567e-10,
+            "dalam_batas": true,
+            "pembulatan_2_desimal_cocok": true
+          },
+          "ciphertext_tagihan": {
+            "level": 1,
+            "skala_log2": 45.0
+          },
+          "saldo": {
+            "acuan": "-28224.45",
+            "mentah": -28224.449997720738,
+            "e_abs": 2.279262e-06,
+            "e_rel": 8.075487742010916e-11,
+            "dalam_batas": true,
+            "pembulatan_2_desimal_cocok": true
+          },
+          "ciphertext_saldo": {
+            "level": 1,
+            "skala_log2": 45.0
+          }
+        },
+        {
+          "langkah": 7,
+          "operasi": "transact",
+          "masukan": "P002 x2 tanpa diskon",
+          "tagihan": {
+            "acuan": "16000",
+            "mentah": 15999.999999931933,
+            "e_abs": 6.8067e-08,
+            "e_rel": 4.2541875e-12,
+            "dalam_batas": true,
+            "pembulatan_2_desimal_cocok": true
+          },
+          "ciphertext_tagihan": {
+            "level": 1,
+            "skala_log2": 45.0
+          },
+          "saldo": {
+            "acuan": "-44224.45",
+            "mentah": -44224.449997652664,
+            "e_abs": 2.347336e-06,
+            "e_rel": 5.307778841794528e-11,
+            "dalam_batas": true,
+            "pembulatan_2_desimal_cocok": true
+          },
+          "ciphertext_saldo": {
+            "level": 1,
+            "skala_log2": 45.0
+          }
+        },
+        {
+          "langkah": 8,
+          "operasi": "transact",
+          "masukan": "P004 x1 KOMBO",
+          "tagihan": {
+            "acuan": "15475.45",
+            "mentah": 15475.450000227262,
+            "e_abs": 2.27262e-07,
+            "e_rel": 1.4685324174741283e-11,
+            "dalam_batas": true,
+            "pembulatan_2_desimal_cocok": true
+          },
+          "ciphertext_tagihan": {
+            "level": 1,
+            "skala_log2": 45.0
+          },
+          "saldo": {
+            "acuan": "-59699.90",
+            "mentah": -59699.899997879926,
+            "e_abs": 2.120074e-06,
+            "e_rel": 3.5512186787582556e-11,
+            "dalam_batas": true,
+            "pembulatan_2_desimal_cocok": true
+          },
+          "ciphertext_saldo": {
+            "level": 1,
+            "skala_log2": 45.0
+          }
+        },
+        {
+          "langkah": 9,
+          "operasi": "topup",
+          "masukan": "10000.5",
+          "saldo": {
+            "acuan": "-49699.40",
+            "mentah": -49699.3999978799,
+            "e_abs": 2.1201e-06,
+            "e_rel": 4.2658462677617836e-11,
+            "dalam_batas": true,
+            "pembulatan_2_desimal_cocok": true
+          },
+          "ciphertext_saldo": {
+            "level": 1,
+            "skala_log2": 45.0
+          }
+        },
+        {
+          "langkah": 10,
+          "operasi": "transact",
+          "masukan": "P001 x1 SUPER25",
+          "tagihan": {
+            "acuan": "8375.00",
+            "mentah": 8374.999998336658,
+            "e_abs": 1.663342e-06,
+            "e_rel": 1.98608e-10,
+            "dalam_batas": true,
+            "pembulatan_2_desimal_cocok": true
+          },
+          "ciphertext_tagihan": {
+            "level": 1,
+            "skala_log2": 45.0
+          },
+          "saldo": {
+            "acuan": "-58074.40",
+            "mentah": -58074.399996216554,
+            "e_abs": 3.783446e-06,
+            "e_rel": 6.514825809651068e-11,
+            "dalam_batas": true,
+            "pembulatan_2_desimal_cocok": true
+          },
+          "ciphertext_saldo": {
+            "level": 1,
+            "skala_log2": 45.0
+          }
+        },
+        {
+          "langkah": 11,
+          "operasi": "transact",
+          "masukan": "P002 x2 tanpa diskon",
+          "tagihan": {
+            "acuan": "16000",
+            "mentah": 16000.000003737818,
+            "e_abs": 3.737818e-06,
+            "e_rel": 2.33613625e-10,
+            "dalam_batas": true,
+            "pembulatan_2_desimal_cocok": true
+          },
+          "ciphertext_tagihan": {
+            "level": 1,
+            "skala_log2": 45.0
+          },
+          "saldo": {
+            "acuan": "-74074.40",
+            "mentah": -74074.39999995437,
+            "e_abs": 4.563e-08,
+            "e_rel": 6.160022895899258e-13,
+            "dalam_batas": true,
+            "pembulatan_2_desimal_cocok": true
+          },
+          "ciphertext_saldo": {
+            "level": 1,
+            "skala_log2": 45.0
+          }
+        },
+        {
+          "langkah": 12,
+          "operasi": "transact",
+          "masukan": "P004 x1 KOMBO",
+          "tagihan": {
+            "acuan": "15475.45",
+            "mentah": 15475.449996674379,
+            "e_abs": 3.325621e-06,
+            "e_rel": 2.148965619739652e-10,
+            "dalam_batas": true,
+            "pembulatan_2_desimal_cocok": true
+          },
+          "ciphertext_tagihan": {
+            "level": 1,
+            "skala_log2": 45.0
+          },
+          "saldo": {
+            "acuan": "-89549.85",
+            "mentah": -89549.84999662878,
+            "e_abs": 3.37122e-06,
+            "e_rel": 3.764629421489818e-11,
+            "dalam_batas": true,
+            "pembulatan_2_desimal_cocok": true
+          },
+          "ciphertext_saldo": {
+            "level": 1,
+            "skala_log2": 45.0
+          }
+        },
+        {
+          "langkah": 13,
+          "operasi": "topup",
+          "masukan": "10000.5",
+          "saldo": {
+            "acuan": "-79549.35",
+            "mentah": -79549.34999662866,
+            "e_abs": 3.37134e-06,
+            "e_rel": 4.23804845671272e-11,
+            "dalam_batas": true,
+            "pembulatan_2_desimal_cocok": true
+          },
+          "ciphertext_saldo": {
+            "level": 1,
+            "skala_log2": 45.0
+          }
+        },
+        {
+          "langkah": 14,
+          "operasi": "transact",
+          "masukan": "P001 x1 SUPER25",
+          "tagihan": {
+            "acuan": "8375.00",
+            "mentah": 8375.000003350906,
+            "e_abs": 3.350906e-06,
+            "e_rel": 4.001081791044776e-10,
+            "dalam_batas": true,
+            "pembulatan_2_desimal_cocok": true
+          },
+          "ciphertext_tagihan": {
+            "level": 1,
+            "skala_log2": 45.0
+          },
+          "saldo": {
+            "acuan": "-87924.35",
+            "mentah": -87924.34999997955,
+            "e_abs": 2.045e-08,
+            "e_rel": 2.3258630857094764e-13,
+            "dalam_batas": true,
+            "pembulatan_2_desimal_cocok": true
+          },
+          "ciphertext_saldo": {
+            "level": 1,
+            "skala_log2": 45.0
+          }
+        },
+        {
+          "langkah": 15,
+          "operasi": "transact",
+          "masukan": "P002 x2 tanpa diskon",
+          "tagihan": {
+            "acuan": "16000",
+            "mentah": 16000.000001508452,
+            "e_abs": 1.508452e-06,
+            "e_rel": 9.427825e-11,
+            "dalam_batas": true,
+            "pembulatan_2_desimal_cocok": true
+          },
+          "ciphertext_tagihan": {
+            "level": 1,
+            "skala_log2": 45.0
+          },
+          "saldo": {
+            "acuan": "-103924.35",
+            "mentah": -103924.35000148801,
+            "e_abs": 1.48801e-06,
+            "e_rel": 1.4318203577891033e-11,
+            "dalam_batas": true,
+            "pembulatan_2_desimal_cocok": true
+          },
+          "ciphertext_saldo": {
+            "level": 1,
+            "skala_log2": 45.0
+          }
+        },
+        {
+          "langkah": 16,
+          "operasi": "transact",
+          "masukan": "P004 x1 KOMBO",
+          "tagihan": {
+            "acuan": "15475.45",
+            "mentah": 15475.450002437268,
+            "e_abs": 2.437268e-06,
+            "e_rel": 1.5749254464328984e-10,
+            "dalam_batas": true,
+            "pembulatan_2_desimal_cocok": true
+          },
+          "ciphertext_tagihan": {
+            "level": 1,
+            "skala_log2": 45.0
+          },
+          "saldo": {
+            "acuan": "-119399.80",
+            "mentah": -119399.8000039253,
+            "e_abs": 3.9253e-06,
+            "e_rel": 3.287526444767914e-11,
+            "dalam_batas": true,
+            "pembulatan_2_desimal_cocok": true
+          },
+          "ciphertext_saldo": {
+            "level": 1,
+            "skala_log2": 45.0
+          }
+        },
+        {
+          "langkah": 17,
+          "operasi": "topup",
+          "masukan": "10000.5",
+          "saldo": {
+            "acuan": "-109399.30",
+            "mentah": -109399.30000392543,
+            "e_abs": 3.92543e-06,
+            "e_rel": 3.588167383155103e-11,
+            "dalam_batas": true,
+            "pembulatan_2_desimal_cocok": true
+          },
+          "ciphertext_saldo": {
+            "level": 1,
+            "skala_log2": 45.0
+          }
+        },
+        {
+          "langkah": 18,
+          "operasi": "transact",
+          "masukan": "P001 x1 SUPER25",
+          "tagihan": {
+            "acuan": "8375.00",
+            "mentah": 8374.999999874406,
+            "e_abs": 1.25594e-07,
+            "e_rel": 1.4996298507462687e-11,
+            "dalam_batas": true,
+            "pembulatan_2_desimal_cocok": true
+          },
+          "ciphertext_tagihan": {
+            "level": 1,
+            "skala_log2": 45.0
+          },
+          "saldo": {
+            "acuan": "-117774.30",
+            "mentah": -117774.30000379981,
+            "e_abs": 3.79981e-06,
+            "e_rel": 3.226349042193416e-11,
+            "dalam_batas": true,
+            "pembulatan_2_desimal_cocok": true
+          },
+          "ciphertext_saldo": {
+            "level": 1,
+            "skala_log2": 45.0
+          }
+        },
+        {
+          "langkah": 19,
+          "operasi": "transact",
+          "masukan": "P002 x2 tanpa diskon",
+          "tagihan": {
+            "acuan": "16000",
+            "mentah": 16000.000000897135,
+            "e_abs": 8.97135e-07,
+            "e_rel": 5.60709375e-11,
+            "dalam_batas": true,
+            "pembulatan_2_desimal_cocok": true
+          },
+          "ciphertext_tagihan": {
+            "level": 1,
+            "skala_log2": 45.0
+          },
+          "saldo": {
+            "acuan": "-133774.30",
+            "mentah": -133774.3000046969,
+            "e_abs": 4.6969e-06,
+            "e_rel": 3.511063036771637e-11,
+            "dalam_batas": true,
+            "pembulatan_2_desimal_cocok": true
+          },
+          "ciphertext_saldo": {
+            "level": 1,
+            "skala_log2": 45.0
+          }
+        },
+        {
+          "langkah": 20,
+          "operasi": "transact",
+          "masukan": "P004 x1 KOMBO",
+          "tagihan": {
+            "acuan": "15475.45",
+            "mentah": 15475.449998375567,
+            "e_abs": 1.624433e-06,
+            "e_rel": 1.0496838541044041e-10,
+            "dalam_batas": true,
+            "pembulatan_2_desimal_cocok": true
+          },
+          "ciphertext_tagihan": {
+            "level": 1,
+            "skala_log2": 45.0
+          },
+          "saldo": {
+            "acuan": "-149249.75",
+            "mentah": -149249.75000307252,
+            "e_abs": 3.07252e-06,
+            "e_rel": 2.0586433143104093e-11,
+            "dalam_batas": true,
+            "pembulatan_2_desimal_cocok": true
+          },
+          "ciphertext_saldo": {
+            "level": 1,
+            "skala_log2": 45.0
+          }
+        }
+      ],
+      "riwayat": {
+        "jumlah": 15,
+        "diharapkan": 15,
+        "pemeriksaan": [
+          {
+            "transaction_id_cocok": true,
+            "tagihan": {
+              "acuan": "8375.00",
+              "mentah": 8374.999998925025,
+              "e_abs": 1.074975e-06,
+              "e_rel": 1.2835522388059701e-10,
+              "dalam_batas": true,
+              "pembulatan_2_desimal_cocok": true
+            },
+            "metadata_mentah": [
+              0.9999999999464999,
+              0.9999999999311427,
+              3.9999999999940736
+            ],
+            "metadata_pulih": true
+          },
+          {
+            "transaction_id_cocok": true,
+            "tagihan": {
+              "acuan": "16000",
+              "mentah": 15999.999998841062,
+              "e_abs": 1.158938e-06,
+              "e_rel": 7.2433625e-11,
+              "dalam_batas": true,
+              "pembulatan_2_desimal_cocok": true
+            },
+            "metadata_mentah": [
+              2.000000000047489,
+              1.9999999999900684,
+              -1.794779944140171e-11
+            ],
+            "metadata_pulih": true
+          },
+          {
+            "transaction_id_cocok": true,
+            "tagihan": {
+              "acuan": "15475.45",
+              "mentah": 15475.45000168527,
+              "e_abs": 1.68527e-06,
+              "e_rel": 1.0889957965681128e-10,
+              "dalam_batas": true,
+              "pembulatan_2_desimal_cocok": true
+            },
+            "metadata_mentah": [
+              4.0000000000019105,
+              0.9999999999955604,
+              2.9999999999859934
+            ],
+            "metadata_pulih": true
+          },
+          {
+            "transaction_id_cocok": true,
+            "tagihan": {
+              "acuan": "8375.00",
+              "mentah": 8374.999998269515,
+              "e_abs": 1.730485e-06,
+              "e_rel": 2.0662507462686567e-10,
+              "dalam_batas": true,
+              "pembulatan_2_desimal_cocok": true
+            },
+            "metadata_mentah": [
+              0.9999999999477643,
+              1.0000000000065006,
+              4.00000000003293
+            ],
+            "metadata_pulih": true
+          },
+          {
+            "transaction_id_cocok": true,
+            "tagihan": {
+              "acuan": "16000",
+              "mentah": 15999.999999931933,
+              "e_abs": 6.8067e-08,
+              "e_rel": 4.2541875e-12,
+              "dalam_batas": true,
+              "pembulatan_2_desimal_cocok": true
+            },
+            "metadata_mentah": [
+              1.9999999999022013,
+              1.999999999963669,
+              -1.4604339840024153e-11
+            ],
+            "metadata_pulih": true
+          },
+          {
+            "transaction_id_cocok": true,
+            "tagihan": {
+              "acuan": "15475.45",
+              "mentah": 15475.450000227262,
+              "e_abs": 2.27262e-07,
+              "e_rel": 1.4685324174741283e-11,
+              "dalam_batas": true,
+              "pembulatan_2_desimal_cocok": true
+            },
+            "metadata_mentah": [
+              4.000000000061016,
+              0.9999999999527533,
+              2.999999999969834
+            ],
+            "metadata_pulih": true
+          },
+          {
+            "transaction_id_cocok": true,
+            "tagihan": {
+              "acuan": "8375.00",
+              "mentah": 8374.999998336658,
+              "e_abs": 1.663342e-06,
+              "e_rel": 1.98608e-10,
+              "dalam_batas": true,
+              "pembulatan_2_desimal_cocok": true
+            },
+            "metadata_mentah": [
+              0.9999999999353419,
+              1.0000000000447606,
+              3.999999999992272
+            ],
+            "metadata_pulih": true
+          },
+          {
+            "transaction_id_cocok": true,
+            "tagihan": {
+              "acuan": "16000",
+              "mentah": 16000.000003737818,
+              "e_abs": 3.737818e-06,
+              "e_rel": 2.33613625e-10,
+              "dalam_batas": true,
+              "pembulatan_2_desimal_cocok": true
+            },
+            "metadata_mentah": [
+              2.0000000001694755,
+              1.9999999999581672,
+              4.610009121054239e-11
+            ],
+            "metadata_pulih": true
+          },
+          {
+            "transaction_id_cocok": true,
+            "tagihan": {
+              "acuan": "15475.45",
+              "mentah": 15475.449996674379,
+              "e_abs": 3.325621e-06,
+              "e_rel": 2.148965619739652e-10,
+              "dalam_batas": true,
+              "pembulatan_2_desimal_cocok": true
+            },
+            "metadata_mentah": [
+              4.000000000130157,
+              0.999999999898195,
+              3.0000000000299547
+            ],
+            "metadata_pulih": true
+          },
+          {
+            "transaction_id_cocok": true,
+            "tagihan": {
+              "acuan": "8375.00",
+              "mentah": 8375.000003350906,
+              "e_abs": 3.350906e-06,
+              "e_rel": 4.001081791044776e-10,
+              "dalam_batas": true,
+              "pembulatan_2_desimal_cocok": true
+            },
+            "metadata_mentah": [
+              1.000000000151668,
+              0.9999999999381173,
+              4.000000000006923
+            ],
+            "metadata_pulih": true
+          },
+          {
+            "transaction_id_cocok": true,
+            "tagihan": {
+              "acuan": "16000",
+              "mentah": 16000.000001508452,
+              "e_abs": 1.508452e-06,
+              "e_rel": 9.427825e-11,
+              "dalam_batas": true,
+              "pembulatan_2_desimal_cocok": true
+            },
+            "metadata_mentah": [
+              2.0000000000872387,
+              2.0000000000317035,
+              4.705324934893889e-12
+            ],
+            "metadata_pulih": true
+          },
+          {
+            "transaction_id_cocok": true,
+            "tagihan": {
+              "acuan": "15475.45",
+              "mentah": 15475.450002437268,
+              "e_abs": 2.437268e-06,
+              "e_rel": 1.5749254464328984e-10,
+              "dalam_batas": true,
+              "pembulatan_2_desimal_cocok": true
+            },
+            "metadata_mentah": [
+              4.0000000000519,
+              0.9999999999245892,
+              3.0000000000065805
+            ],
+            "metadata_pulih": true
+          },
+          {
+            "transaction_id_cocok": true,
+            "tagihan": {
+              "acuan": "8375.00",
+              "mentah": 8374.999999874406,
+              "e_abs": 1.25594e-07,
+              "e_rel": 1.4996298507462687e-11,
+              "dalam_batas": true,
+              "pembulatan_2_desimal_cocok": true
+            },
+            "metadata_mentah": [
+              1.0000000000108586,
+              0.999999999942542,
+              4.0000000000124185
+            ],
+            "metadata_pulih": true
+          },
+          {
+            "transaction_id_cocok": true,
+            "tagihan": {
+              "acuan": "16000",
+              "mentah": 16000.000000897135,
+              "e_abs": 8.97135e-07,
+              "e_rel": 5.60709375e-11,
+              "dalam_batas": true,
+              "pembulatan_2_desimal_cocok": true
+            },
+            "metadata_mentah": [
+              2.00000000005479,
+              2.0000000000920313,
+              1.8446156255464446e-12
+            ],
+            "metadata_pulih": true
+          },
+          {
+            "transaction_id_cocok": true,
+            "tagihan": {
+              "acuan": "15475.45",
+              "mentah": 15475.449998375567,
+              "e_abs": 1.624433e-06,
+              "e_rel": 1.0496838541044041e-10,
+              "dalam_batas": true,
+              "pembulatan_2_desimal_cocok": true
+            },
+            "metadata_mentah": [
+              3.9999999999917826,
+              0.9999999999945138,
+              2.999999999975449
+            ],
+            "metadata_pulih": true
+          }
+        ]
+      },
+      "ringkasan": {
+        "e_abs_saldo_maks": 4.6969e-06,
+        "e_abs_saldo_akhir": 3.07252e-06,
+        "e_abs_tagihan_maks": 3.737818e-06,
+        "semua_dalam_batas": true,
+        "riwayat_lengkap_dan_pulih": true
+      }
+    }
+  ]
+}
