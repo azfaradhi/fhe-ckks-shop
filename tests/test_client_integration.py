@@ -34,7 +34,8 @@ def _wait_ready(url: str, proc: subprocess.Popen, label: str, timeout: float = 2
             out, err = proc.communicate(timeout=2)
             raise RuntimeError(f"{label} exited early ({proc.returncode}): {out}\n{err}")
         try:
-            with httpx.Client(timeout=1.0) as client:
+            # Windows menolak koneksi ke port tertutup setelah ~2 detik; /local/status menunggu itu saat server mati.
+            with httpx.Client(timeout=5.0) as client:
                 resp = client.get(url)
                 if resp.status_code == 200:
                     return

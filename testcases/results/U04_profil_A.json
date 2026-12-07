@@ -1,0 +1,96 @@
+{
+  "skenario": "U04",
+  "profil": "A",
+  "lingkungan": {
+    "python": "3.11.3",
+    "tenseal": "0.3.18",
+    "os": "Windows-10-10.0.26300-SP0"
+  },
+  "masukan": {
+    "user_id": "alice",
+    "topup_berulang": [
+      "50000",
+      "12500.75",
+      "37499.25"
+    ]
+  },
+  "langkah": [
+    "aktifkan alice dengan saldo awal 0",
+    "lakukan topup berturut-turut: 50000, 12500.75, dan 37499.25",
+    "bandingkan hasil dekripsi mentah tiap langkah terhadap penjumlahan acuan Decimal"
+  ],
+  "diharapkan": {
+    "saldo_akhir_acuan": "100000.00",
+    "toleransi": 0.05
+  },
+  "aktual": {
+    "rangkaian_topup": [
+      {
+        "nominal": "50000",
+        "acuan_decimal": "50000",
+        "raw_value": 49999.99999998583,
+        "e_abs": 1.417e-08,
+        "e_rel": 2.834e-13
+      },
+      {
+        "nominal": "12500.75",
+        "acuan_decimal": "62500.75",
+        "raw_value": 62500.749999976215,
+        "e_abs": 2.3785e-08,
+        "e_rel": 3.8055543333479997e-13
+      },
+      {
+        "nominal": "37499.25",
+        "acuan_decimal": "100000.00",
+        "raw_value": 99999.99999996262,
+        "e_abs": 3.738e-08,
+        "e_rel": 3.738e-13
+      }
+    ],
+    "raw_value": 99999.99999996262,
+    "galat_akhir": {
+      "e_abs": 3.738e-08,
+      "e_rel": 3.738e-13
+    }
+  },
+  "contoh_json": {
+    "topup_pertama": {
+      "method": "POST",
+      "path": "/api/topup",
+      "request": {
+        "user_id": "alice",
+        "amount_ct": {
+          "snippet": "XqEQBAMCAABKzAQA...cDbGYh3r7JoI",
+          "length_chars": 419256
+        }
+      },
+      "status": 200,
+      "response": {
+        "user_id": "alice",
+        "balance_ct": {
+          "snippet": "XqEQBAMCAAAN2gQA...yNrQxWBjCA==",
+          "length_chars": 423956
+        }
+      }
+    },
+    "topup_desimal": {
+      "method": "POST",
+      "path": "/api/topup",
+      "request": {
+        "user_id": "alice",
+        "amount_ct": {
+          "snippet": "XqEQBAMCAAAf2gQA...jJlUxzDPiA==",
+          "length_chars": 423980
+        }
+      },
+      "status": 200,
+      "response": {
+        "user_id": "alice",
+        "balance_ct": {
+          "snippet": "XqEQBAMCAACv2QQA...GyMbkzEGuAYR",
+          "length_chars": 423828
+        }
+      }
+    }
+  }
+}

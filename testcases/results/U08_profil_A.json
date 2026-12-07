@@ -2,7 +2,7 @@
   "skenario": "U08",
   "profil": "A",
   "lingkungan": {
-    "python": "3.11.9",
+    "python": "3.11.3",
     "tenseal": "0.3.18",
     "os": "Windows-10-10.0.26300-SP0"
   },
