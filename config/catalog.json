@@ -1,9 +1,9 @@
 {
   "products": [
-    {"product_id": "P001", "numeric_id": 1, "name": "Kopi Arabika 250g", "price": 12500},
-    {"product_id": "P002", "numeric_id": 2, "name": "Teh Melati", "price": 8000},
-    {"product_id": "P003", "numeric_id": 3, "name": "Kue Cokelat", "price": 45000},
-    {"product_id": "P004", "numeric_id": 4, "name": "Roti Gandum", "price": 17750.5}
+    {"product_id": "P001", "numeric_id": 1, "name": "Arabica Coffee 250g", "price": 12500},
+    {"product_id": "P002", "numeric_id": 2, "name": "Jasmine Tea", "price": 8000},
+    {"product_id": "P003", "numeric_id": 3, "name": "Chocolate Cake", "price": 45000},
+    {"product_id": "P004", "numeric_id": 4, "name": "Wheat Bread", "price": 17750.5}
   ],
   "discounts": [
     {"code": "HEMAT10", "numeric_id": 1, "percent": 0.1, "fixed": 0},

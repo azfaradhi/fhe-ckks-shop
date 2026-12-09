@@ -2,7 +2,7 @@
   "skenario": "U07",
   "profil": "B",
   "lingkungan": {
-    "python": "3.11.9",
+    "python": "3.11.3",
     "tenseal": "0.3.18",
     "os": "Windows-10-10.0.26300-SP0"
   },
@@ -27,32 +27,32 @@
         "level": 3,
         "skala_log2": 45.0,
         "acuan": 1000.0,
-        "dekripsi": 1000.0000000001144,
-        "galat_absolut": 1.1436895874794573e-10
+        "dekripsi": 999.9999999999296,
+        "galat_absolut": 7.037215254968032e-11
       },
       {
         "perkalian_ke": 1,
         "level": 2,
         "skala_log2": 45.00000003896478,
         "acuan": 1500.0,
-        "dekripsi": 1499.9999999690963,
-        "galat_absolut": 3.090372047154233e-08
+        "dekripsi": 1499.999999923217,
+        "galat_absolut": 7.678295332880225e-08
       },
       {
         "perkalian_ke": 2,
         "level": 1,
         "skala_log2": 45.000000085991246,
         "acuan": 2250.0,
-        "dekripsi": 2249.9999997590066,
-        "galat_absolut": 2.4099335860228166e-07
+        "dekripsi": 2249.9999998180115,
+        "galat_absolut": 1.8198852558271028e-07
       },
       {
         "perkalian_ke": 3,
         "level": 0,
         "skala_log2": 45.00000015720277,
         "acuan": 3375.0,
-        "dekripsi": 3374.999999611431,
-        "galat_absolut": 3.8856887840665877e-07
+        "dekripsi": 3374.999999654108,
+        "galat_absolut": 3.4589220376801677e-07
       }
     ],
     "penolakan": {

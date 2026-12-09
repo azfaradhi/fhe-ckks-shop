@@ -111,6 +111,10 @@ def load_public_key(context, data: bytes):
     return _load(seal.PublicKey(), data, context)
 
 
+def load_secret_key(context, data: bytes):
+    return _load(seal.SecretKey(), data, context)
+
+
 def load_relin_keys(context, data: bytes):
     keys = _load(seal.RelinKeys(), data, context)
     if not keys.has_key(2):

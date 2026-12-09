@@ -1,0 +1,103 @@
+{
+  "skenario": "U02",
+  "profil": "B",
+  "lingkungan": {
+    "python": "3.11.3",
+    "tenseal": "0.3.18",
+    "os": "Windows-10-10.0.26300-SP0"
+  },
+  "masukan": {
+    "user_id": "alice",
+    "topup": 100000,
+    "transaksi": {
+      "product_id": "P001",
+      "quantity": 2,
+      "discount_code": "KOMBO"
+    }
+  },
+  "langkah": [
+    "aktifkan alice, topup 100000, dan beli P001 qty 2 dengan KOMBO",
+    "ekspor 4 berkas kunci sebagai keys.zip (POST /local/keys/download)",
+    "hentikan server dan klien, lalu jalankan ulang keduanya dengan CLIENT_DATA_DIR baru",
+    "impor kunci lama tanpa keygen baru (POST /local/keys/import)",
+    "panggil CheckBalance dan GetTransact untuk memverifikasi dekripsi tetap berhasil"
+  ],
+  "diharapkan": {
+    "saldo_acuan": "78000.0",
+    "tagihan_acuan": "22000.0",
+    "jumlah_riwayat": 1,
+    "metadata_pulih": {
+      "product_id": "P001",
+      "quantity_rounded": 2,
+      "discount_code": "KOMBO"
+    },
+    "toleransi": 0.05
+  },
+  "aktual": {
+    "sebelum_restart_raw_balance": 77999.9999996605,
+    "raw_value": 77999.9999996605,
+    "galat_saldo": {
+      "acuan_decimal": "78000.0",
+      "raw_value": 77999.9999996605,
+      "e_abs": 3.395e-07,
+      "e_rel": 4.3525641025641025e-12
+    },
+    "riwayat_count": 1,
+    "riwayat_bill_raw_value": 22000.000000339292,
+    "galat_tagihan": {
+      "acuan_decimal": "22000.0",
+      "raw_value": 22000.000000339292,
+      "e_abs": 3.39292e-07,
+      "e_rel": 1.5422363636363636e-11
+    },
+    "riwayat_metadata": {
+      "recovery_ok": true,
+      "product_id": "P001",
+      "quantity_rounded": 2,
+      "discount_code": "KOMBO",
+      "raw_slots": [
+        0.9999999999626479,
+        2.000000000126924,
+        2.9999999999930944
+      ]
+    }
+  },
+  "contoh_json": {
+    "check_balance_setelah_restart": {
+      "method": "GET",
+      "path": "/api/balance?user_id=alice",
+      "request": null,
+      "status": 200,
+      "response": {
+        "user_id": "alice",
+        "balance_ct": {
+          "snippet": "XqEQBAMCAAAJXQcA...p6laCCgHAA==",
+          "length_chars": 643428
+        }
+      }
+    },
+    "get_transactions_setelah_restart": {
+      "method": "GET",
+      "path": "/api/transactions?user_id=alice",
+      "request": null,
+      "status": 200,
+      "response": {
+        "user_id": "alice",
+        "transactions": [
+          {
+            "transaction_id": "268b929f41744f719c15dac68cf7b06c",
+            "metadata_ct": {
+              "snippet": "XqEQBAMCAAA7FQ4A...ijF1uNgOAA==",
+              "length_chars": 1230588
+            },
+            "bill_ct": {
+              "snippet": "XqEQBAMCAAAUXQcA...914LWz49gXMA",
+              "length_chars": 643440
+            },
+            "created_at": "2026-12-07T13:38:42.084Z"
+          }
+        ]
+      }
+    }
+  }
+}

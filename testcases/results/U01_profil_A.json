@@ -1,0 +1,84 @@
+{
+  "skenario": "U01",
+  "profil": "A",
+  "lingkungan": {
+    "python": "3.11.3",
+    "tenseal": "0.3.18",
+    "os": "Windows-10-10.0.26300-SP0"
+  },
+  "masukan": {
+    "user_id": "alice",
+    "profil": "A",
+    "saldo_awal": 0
+  },
+  "langkah": [
+    "jalankan proses server dan proses klien web secara terpisah",
+    "aktivasi akun alice dengan enkripsi saldo awal nol (POST /local/activate)",
+    "panggil CheckBalance (GET /local/balance) dan dekripsi saldo di klien"
+  ],
+  "diharapkan": {
+    "toleransi": 0.05,
+    "saldo_mendekati_nol": true,
+    "is_negative": false
+  },
+  "aktual": {
+    "activate_status": "activated",
+    "activate_raw_value": 1.6260688521293225e-08,
+    "raw_value": 1.6260688521293225e-08,
+    "is_negative": false,
+    "galat": {
+      "acuan_decimal": "0",
+      "raw_value": 1.6260688521293225e-08,
+      "e_abs": 1.6260688521293225e-08,
+      "e_rel": "tidak terdefinisi"
+    }
+  },
+  "contoh_json": {
+    "activate": {
+      "method": "POST",
+      "path": "/api/activate",
+      "request": {
+        "user_id": "alice",
+        "params": {
+          "snippet": "XqEQBAMCAABWAAAA...kwOMwOALEAE=",
+          "length_chars": 116
+        },
+        "public_key": {
+          "snippet": "XqEQBAMCAAA02gYA...Bo/Dkm5DykwM",
+          "length_chars": 598768
+        },
+        "relin_key": {
+          "snippet": "XqEQBAMCAABIYxQA...UU96Z4KQoQ8=",
+          "length_chars": 1781516
+        },
+        "balance_ct": {
+          "snippet": "XqEQBAMCAACi2QQA...pnYmfii8GBE=",
+          "length_chars": 423812
+        }
+      },
+      "status": 201,
+      "response": {
+        "status": "activated",
+        "user_id": "alice",
+        "profile": "A",
+        "balance_ct": {
+          "snippet": "XqEQBAMCAACi2QQA...pnYmfii8GBE=",
+          "length_chars": 423812
+        }
+      }
+    },
+    "check_balance": {
+      "method": "GET",
+      "path": "/api/balance?user_id=alice",
+      "request": null,
+      "status": 200,
+      "response": {
+        "user_id": "alice",
+        "balance_ct": {
+          "snippet": "XqEQBAMCAACi2QQA...pnYmfii8GBE=",
+          "length_chars": 423812
+        }
+      }
+    }
+  }
+}

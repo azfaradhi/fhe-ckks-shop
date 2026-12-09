@@ -1,0 +1,86 @@
+{
+  "skenario": "U03",
+  "profil": "A",
+  "lingkungan": {
+    "python": "3.11.3",
+    "tenseal": "0.3.18",
+    "os": "Windows-10-10.0.26300-SP0"
+  },
+  "masukan": {
+    "akun": [
+      {
+        "user_id": "alice",
+        "topup": 50000
+      },
+      {
+        "user_id": "bob",
+        "topup": 9000
+      }
+    ]
+  },
+  "langkah": [
+    "aktifkan dua akun berbeda kunci (alice dan bob) pada profil yang sama",
+    "topup alice 50000 dan bob 9000 lalu cek saldo masing-masing",
+    "coba dekripsi balance_ct milik alice memakai secret.key milik bob (POST /local/inspect/decrypt)"
+  ],
+  "diharapkan": {
+    "alice_acuan": "50000",
+    "bob_acuan": "9000",
+    "lintas_kunci_tidak_pulih": true,
+    "toleransi": 0.05
+  },
+  "aktual": {
+    "alice_raw_value": 49999.999999996704,
+    "alice_galat": {
+      "acuan_decimal": "50000",
+      "raw_value": 49999.999999996704,
+      "e_abs": 3.296e-09,
+      "e_rel": 6.592e-14
+    },
+    "bob_raw_value": 8999.999999995065,
+    "bob_galat": {
+      "acuan_decimal": "9000",
+      "raw_value": 8999.999999995065,
+      "e_abs": 4.935e-09,
+      "e_rel": 5.483333333333333e-13
+    },
+    "lintas_kunci_bob_atas_alice": {
+      "decrypted": true,
+      "raw_scalar": 1.986252074385863e+29,
+      "raw_slots": [
+        1.986252074385863e+29,
+        -1.2324196597450221e+30,
+        -2.57890540866574e+30
+      ],
+      "selisih_dari_alice": 1.986252074385863e+29
+    }
+  },
+  "contoh_json": {
+    "balance_alice": {
+      "method": "GET",
+      "path": "/api/balance?user_id=alice",
+      "request": null,
+      "status": 200,
+      "response": {
+        "user_id": "alice",
+        "balance_ct": {
+          "snippet": "XqEQBAMCAAAP2gQA...4nfv3NjWt4MI",
+          "length_chars": 423956
+        }
+      }
+    },
+    "balance_bob": {
+      "method": "GET",
+      "path": "/api/balance?user_id=bob",
+      "request": null,
+      "status": 200,
+      "response": {
+        "user_id": "bob",
+        "balance_ct": {
+          "snippet": "XqEQBAMCAADG2QQA...D8d2wMYQniQ=",
+          "length_chars": 423860
+        }
+      }
+    }
+  }
+}

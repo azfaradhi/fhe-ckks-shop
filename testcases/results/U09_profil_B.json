@@ -2,7 +2,7 @@
   "skenario": "U09",
   "profil": "B",
   "lingkungan": {
-    "python": "3.11.9",
+    "python": "3.11.3",
     "tenseal": "0.3.18",
     "os": "Windows-10-10.0.26300-SP0"
   },
@@ -24,11 +24,11 @@
   "aktual": {
     "rk_sendiri": {
       "ditolak": false,
-      "dekripsi": 21999.999999424
+      "dekripsi": 21999.999999559364
     },
     "rk_lain": {
       "ditolak": false,
-      "dekripsi": 4.5881866625309065e+19
+      "dekripsi": -9.997498453881539e+18
     }
   }
 }
