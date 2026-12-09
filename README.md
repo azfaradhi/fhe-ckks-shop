@@ -4,6 +4,9 @@ Toko daring sederhana dengan enkripsi homomorfik skema CKKS (Tugas 4 IF4020 Krip
 
 **Status:** server, klien + GUI web, pengujian U01–U10, galat, dan benchmark dua profil sudah ada.
 
+- Video demo: <https://youtu.be/mI68KIMkDgc>
+- Dokumentasi API: <https://azfaradhi.github.io/fhe-ckks-shop/api/>
+
 ## Tech stack
 
 | Bagian | Teknologi |
