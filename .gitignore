@@ -1,6 +1,7 @@
 # Python
 .venv/
 venv/
+evenv/
 __pycache__/
 *.py[cod]
 .pytest_cache/
@@ -25,3 +26,5 @@ keys/
 .DS_Store
 Thumbs.db
 desktop.ini
+
+testcases/results/*
