@@ -89,13 +89,38 @@ Server berjalan di `http://127.0.0.1:8000`. Dokumentasi interaktif ada di `/docs
 
 ## Penggunaan GUI
 
-Jalankan server, lalu di terminal lain:
+Jalankan server terlebih dahulu, lalu jalankan klien pada terminal terpisah:
 
 ```bash
 python -m client
 ```
 
-Buka `http://127.0.0.1:8001/`. Kunci disimpan di `data/client/keys/<user_id>/` (`params.json`, `secret.key`, `public.key`, `relin.key`).
+Setelah berjalan, buka `http://127.0.0.1:8001/` di browser. Semua berkas kunci disimpan secara lokal di `data/client/keys/<user_id>/` (`params.json`, `secret.key`, `public.key`, dan `relin.key`) dengan `format_version: 1` untuk TenSEAL 0.3.18, sedangkan log dekripsi mentah dicatat ke `data/client/raw_decryptions.jsonl`. Akun yang sedang aktif beserta profilnya ditampilkan pada bagian kanan *header*.
+
+| Variabel lingkungan klien | Bawaan |
+|---|---|
+| `CLIENT_SERVER_URL` | `http://127.0.0.1:8000` |
+| `CLIENT_DATA_DIR` | `data/client` |
+| `CLIENT_DEFAULT_PROFILE` | `A` |
+| `CLIENT_WEB_HOST` | `127.0.0.1` |
+| `CLIENT_WEB_PORT` | `8001` |
+
+
+Antarmuka GUI terdiri atas lima tab utama berikut:
+
+1. **Accounts & Keys**
+   - **Daftar akun**: Daftar akun ditampilkan pada tabel **Accounts** beserta profil, folder keys, status aktivasi, dan status *login*. Klik **Log in** untuk berpindah akun aktif, klik **Validate Keys** untuk memverifikasi kesesuaian `public.key`, `relin.key`, dan `secret.key`, atau klik **Delete** untuk menghapus akun dan kuncinya.
+   - **Buat kunci baru**: Isi **User ID**, pilih **Encryption Profile** (`A` atau `B`), lalu klik **Create Keys**. Jika kunci untuk `user_id` tersebut sudah ada, akan diminta konfirmasi untuk overwrite dan kunci lama di-backup otomatis sebelum ditimpa.
+   - **Ekspor dan pemulihan kunci**: Pada bagian **Export Keys**, kunci untuk akun yang sedang *logged in* dapat diunduh sebagai arsip `.zip` (**Download All (.zip)**) atau per berkas (`params.json`, `public.key`, `relin.key`, `secret.key`), atau ditampilkan teksnya melalui **View Public Keys** dan **View Secret Key**. Untuk memindahkan kunci dari perangkat lain, isi **User ID** pada bagian **Import Keys**, pilih sumber (**Four Files**, **.zip Archive**, atau **Paste Text**), lalu klik **Import Keys**.
+2. **Activate**
+   - Isi atau pilih **User ID** dan pilih **Encryption Profile**, lalu klik **Activate**. Jika kunci belum ada, pasangan kunci baru akan dibuat otomatis terlebih dahulu. Parameter publik, `public.key`, `relin.key`, dan saldo awal `0` terenkripsi dikirim ke server, sedangkan `secret.key` tetap disimpan di klien.
+3. **Balance & Top Up**
+   - Klik **Check Balance** pada kartu **Current Balance** agar `balance_ct` diambil dari server dan didekripsi secara lokal.
+   - Pada kartu **Top Up Balance**, isi **Amount** (pemisah ribuan `.` diformat otomatis dan koma `,` dipakai untuk desimal), lalu klik **Top Up**. Potongan Base64 `amount_ct` dan `balance_ct` terbaru ditampilkan berdampingan dengan hasil dekripsinya.
+4. **Shop**
+   - Pilih **Product**, isi **Quantity**, pilih **Promo Code** (opsional), lalu klik **Place Order**. Pada transaksi ini, `quantity_ct` dan `metadata_ct` dikirim ke server, lalu `quantity_ct`, `metadata_ct`, `bill_ct`, dan `balance_ct` ditampilkan beserta hasil dekripsinya. Jika saldo setelah transaksi bernilai negatif, peringatan saldo negatif ditampilkan pada hasil transaksi.
+5. **History**
+   - Klik **Load History** agar daftar transaksi terenkripsi diambil dari server. Nilai `metadata_ct` (produk, kuantitas, dan promo) serta `bill_ct` untuk setiap transaksi didekripsi secara lokal.
 
 GUI dibuat menggunakan template dari `https://github.com/rampstackco/swiss-style-theme`.
 

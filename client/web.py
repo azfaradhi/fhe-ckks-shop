@@ -366,6 +366,11 @@ def create_client_app(
         with svc_lock:
             return resolved_service.use_account(body.user_id)
 
+    @app.post("/local/accounts/delete")
+    def local_delete_account(body: UserOnlyRequest):
+        with svc_lock:
+            return resolved_service.delete_account(body.user_id)
+
     @app.post("/local/keys/keygen")
     def local_keygen(body: KeygenRequest):
         with svc_lock:

@@ -23,7 +23,22 @@ import {
 } from "./shop.js";
 import { state } from "./state.js";
 
+export function isDebugMode() {
+  const val = new URLSearchParams(window.location.search).get("debug");
+  return val === "true" || val === "1";
+}
+
+export function syncDebugVisibility() {
+  const debugBtn = document.querySelector('.tab-btn[data-tab="inspect"]');
+  if (debugBtn) {
+    debugBtn.classList.toggle("hidden", !isDebugMode());
+  }
+}
+
 export function switchTab(tabName) {
+  if (tabName === "inspect" && !isDebugMode()) {
+    tabName = "accounts";
+  }
   state.activeTab = tabName;
   for (const btn of document.querySelectorAll(".tab-btn")) {
     btn.classList.toggle("active", btn.getAttribute("data-tab") === tabName);
@@ -99,6 +114,7 @@ export function bindEvents() {
 }
 
 export async function init() {
+  syncDebugVisibility();
   bindEvents();
   syncImportModeVisibility();
   await refreshStatus();

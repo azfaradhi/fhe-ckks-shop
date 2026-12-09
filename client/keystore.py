@@ -318,6 +318,32 @@ class KeyStore:
             result["is_active"] = registry["active_user_id"] == user_id
             return result
 
+    # Delete a local account from accounts.json and remove its key directory.
+    def delete_account(self, user_id: str) -> dict[str, Any]:
+        validate_user_id(user_id)
+        with self.lock():
+            registry = self._read_registry_unlocked()
+            entry = registry["accounts"].get(user_id)
+            key_dir = self._account_dir(user_id)
+            if not isinstance(entry, dict) and not key_dir.exists():
+                raise AccountNotFoundError(
+                    f"akun '{user_id}' tidak terdaftar di keystore lokal"
+                )
+            was_active = registry.get("active_user_id") == user_id
+            if isinstance(entry, dict):
+                del registry["accounts"][user_id]
+            if was_active:
+                registry["active_user_id"] = None
+            self._write_registry_unlocked(registry)
+            if key_dir.exists():
+                shutil.rmtree(key_dir)
+            return {
+                "user_id": user_id,
+                "deleted": True,
+                "was_active": was_active,
+                "active_user_id": registry["active_user_id"],
+            }
+
     # Validate and export the 4 key files for user_id, hiding secret.key text unless requested.
     def export_keys(
         self,

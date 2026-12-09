@@ -169,6 +169,9 @@ class ClientService:
     def use_account(self, user_id: str) -> dict[str, Any]:
         return self.keystore.set_active_account(user_id)
 
+    def delete_account(self, user_id: str) -> dict[str, Any]:
+        return self.keystore.delete_account(user_id)
+
     def export_keys(
         self,
         user_id: str,

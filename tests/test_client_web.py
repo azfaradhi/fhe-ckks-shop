@@ -410,6 +410,20 @@ def test_five_services_errors_inspect_and_raw_log_via_web(tmp_path):
         lines = [json.loads(line) for line in r_log_dl.text.splitlines() if line.strip()]
         assert len(lines) >= 4
 
+        # Delete local account (active bob -> clears active_user_id, unknown -> 404)
+        r_del = client.post("/local/accounts/delete", json={"user_id": "bob"})
+        assert r_del.status_code == 200
+        assert r_del.json()["deleted"] is True
+        assert r_del.json()["was_active"] is True
+        assert r_del.json()["active_user_id"] is None
+
+        r_del_missing = client.post("/local/accounts/delete", json={"user_id": "bob"})
+        assert r_del_missing.status_code == 404
+
+        r_accounts_after = client.get("/local/accounts").json()
+        assert [a["user_id"] for a in r_accounts_after["accounts"]] == ["alice"]
+        assert r_accounts_after["active_user_id"] is None
+
 
 def test_partial_metadata_failure_via_web(tmp_path):
     bundle = generate_key_bundle("A")
@@ -511,6 +525,7 @@ def test_frontend_markup_and_js_offline_contract(tmp_path):
             "/local/status",
             "/local/catalog",
             "/local/accounts/use",
+            "/local/accounts/delete",
             "/local/keys/keygen",
             "/local/keys/validate",
             "/local/keys/export",
