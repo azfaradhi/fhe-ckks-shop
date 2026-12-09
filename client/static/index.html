@@ -44,7 +44,7 @@
       <button type="button" class="tab-btn" data-tab="balance-topup">Balance &amp; Top Up</button>
       <button type="button" class="tab-btn" data-tab="transact">Shop</button>
       <button type="button" class="tab-btn" data-tab="transactions">History</button>
-      <button type="button" class="tab-btn" data-tab="inspect">Diagnostics</button>
+      <button type="button" class="tab-btn hidden" data-tab="inspect">Diagnostics</button>
     </div>
   </nav>
 
@@ -100,10 +100,6 @@
             <h3 class="sw-card-title">Export Keys</h3>
           </div>
           <div class="stack-form">
-            <label class="sw-field">
-              <span class="sw-label">Account</span>
-              <select id="export-user-select" class="sw-input"></select>
-            </label>
             <div class="btn-group">
               <button type="button" id="btn-dl-zip" class="sw-btn sw-btn-default sw-btn-sm" data-action="download-key" data-target="keys.zip">Download All (.zip)</button>
               <button type="button" id="btn-dl-params" class="sw-btn sw-btn-default sw-btn-sm" data-action="download-key" data-target="params.json">params.json</button>

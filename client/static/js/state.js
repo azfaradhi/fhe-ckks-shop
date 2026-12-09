@@ -15,8 +15,9 @@ export function getActiveAccountObj() {
 }
 
 export function clearAccountScopedResults() {
-  for (const id of ["balance-result", "topup-result", "transact-result", "transactions-result"]) {
+  for (const id of ["export-result", "balance-result", "topup-result", "transact-result", "transactions-result"]) {
     const box = document.getElementById(id);
+    if (!box) continue;
     while (box.firstChild) {
       box.removeChild(box.firstChild);
     }

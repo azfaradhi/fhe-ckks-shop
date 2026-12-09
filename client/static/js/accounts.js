@@ -74,29 +74,27 @@ export function renderStatusAndAccounts() {
   populateProfileSelect(document.getElementById("keygen-profile"), true);
   populateProfileSelect(document.getElementById("activate-profile"), true);
 
-  // Account datalist and export/inspect selectors
+  // Disable export actions when no account is logged in
+  const hasActive = Boolean(activeObj);
+  for (const btn of document.querySelectorAll('[data-action="download-key"], #btn-show-public-keys, #btn-show-secret-key')) {
+    btn.disabled = !hasActive;
+  }
+
+  // Account datalist and inspect selector
   const datalist = document.getElementById("local-accounts-datalist");
-  const exportSelect = document.getElementById("export-user-select");
   const inspectSelect = document.getElementById("inspect-user-select");
-  const prevExport = exportSelect.value;
   const prevInspect = inspectSelect.value;
 
   clearNode(datalist);
-  clearNode(exportSelect);
   clearNode(inspectSelect);
 
   if (accounts.length === 0) {
-    exportSelect.appendChild(el("option", { value: "", text: "(No accounts)" }));
     inspectSelect.appendChild(el("option", { value: "", text: "(No accounts)" }));
   } else {
     for (const acc of accounts) {
       datalist.appendChild(el("option", { value: acc.user_id }));
-      exportSelect.appendChild(el("option", { value: acc.user_id, text: `${acc.user_id} (Profile ${acc.profile})` }));
       inspectSelect.appendChild(el("option", { value: acc.user_id, text: `${acc.user_id} (Profile ${acc.profile})` }));
     }
-    exportSelect.value = accounts.some((a) => a.user_id === prevExport)
-      ? prevExport
-      : (activeObj ? activeObj.user_id : accounts[0].user_id);
     inspectSelect.value = accounts.some((a) => a.user_id === prevInspect)
       ? prevInspect
       : (activeObj ? activeObj.user_id : accounts[0].user_id);
@@ -108,7 +106,7 @@ export function renderStatusAndAccounts() {
   if (accounts.length === 0) {
     tbody.appendChild(
       el("tr", null, [
-        el("td", { colspan: "6", text: "No local accounts yet. Create new keys or import existing keys." }),
+        el("td", { colspan: "6", text: "No accounts yet. Create new keys or import existing keys." }),
       ])
     );
   } else {
@@ -126,6 +124,12 @@ export function renderStatusAndAccounts() {
         text: "Validate Keys",
         onClick: () => handleValidateKeys(acc.user_id, btnVal),
       });
+      const btnDel = el("button", {
+        type: "button",
+        className: "sw-btn sw-btn-accent sw-btn-sm",
+        text: "Delete",
+        onClick: () => handleDeleteAccount(acc.user_id, btnDel),
+      });
       tbody.appendChild(
         el("tr", null, [
           el("td", { className: "mono", text: acc.user_id }),
@@ -138,7 +142,7 @@ export function renderStatusAndAccounts() {
               text: acc.is_active ? "Logged in" : "Logged out",
             }),
           ]),
-          el("td", null, [el("div", { className: "btn-group" }, [btnUse, btnVal])]),
+          el("td", null, [el("div", { className: "btn-group" }, [btnUse, btnVal, btnDel])]),
         ])
       );
     }
@@ -170,6 +174,30 @@ export async function handleUseAccount(userId, btn) {
       clearAccountScopedResults();
       await refreshStatus();
       showBanner("ok", `Logged in as '${userId}'.`);
+    });
+  } catch (err) {
+    showBanner("err", err.message);
+  }
+}
+
+export async function handleDeleteAccount(userId, btn) {
+  if (!userId) return;
+  const ok = window.confirm(
+    `Delete account '${userId}' and its keys? Without a key backup, server data for this account cannot be decrypted.`
+  );
+  if (!ok) return;
+
+  try {
+    await withBusy(btn, "Deleting...", async () => {
+      const res = await apiJson("/local/accounts/delete", {
+        method: "POST",
+        body: { user_id: userId },
+      });
+      if (res.was_active) {
+        clearAccountScopedResults();
+      }
+      await refreshStatus();
+      showBanner("ok", `Deleted account '${userId}'.`);
     });
   } catch (err) {
     showBanner("err", err.message);
@@ -250,11 +278,12 @@ export async function handleKeygenSubmit(ev) {
 }
 
 export async function handleDownloadKey(target, btn) {
-  const userId = document.getElementById("export-user-select").value;
-  if (!userId) {
-    showBanner("err", "Select an account first to export keys.");
+  const activeObj = getActiveAccountObj();
+  if (!activeObj) {
+    showBanner("err", "Log in to an account first to export keys.");
     return;
   }
+  const userId = activeObj.user_id;
   const needsSecret = target === "secret.key" || target === "keys.zip";
   if (needsSecret) {
     const ok = window.confirm(
@@ -282,11 +311,12 @@ export async function handleDownloadKey(target, btn) {
 }
 
 export async function handleExportText(includeSecret, btn) {
-  const userId = document.getElementById("export-user-select").value;
-  if (!userId) {
-    showBanner("err", "Select an account first.");
+  const activeObj = getActiveAccountObj();
+  if (!activeObj) {
+    showBanner("err", "Log in to an account first to export keys.");
     return;
   }
+  const userId = activeObj.user_id;
   if (includeSecret) {
     const ok = window.confirm(
       `You are about to display the secret.key for '${userId}' on screen. Make sure no one else is viewing your screen. Continue?`
@@ -390,7 +420,7 @@ export async function handleImportSubmit(ev) {
       } catch (err) {
         if (err.status === 409 && err.data && err.data.code === "key_conflict") {
           const ok = window.confirm(
-            `Local account '${userId}' already has keys. Overwrite with imported keys (old keys will be backed up)?`
+            `Account '${userId}' already has keys. Overwrite with imported keys (old keys will be backed up)?`
           );
           if (!ok) return null;
           payload.overwrite = true;

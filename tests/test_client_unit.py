@@ -188,6 +188,28 @@ def test_keystore_accounts_overwrite_backup_and_safe_export(tmp_path):
     with pytest.raises(AccountNotFoundError):
         ks2.load_account_bundle("unknown_user")
 
+    # Delete inactive and active accounts
+    del_bob = ks2.delete_account("bob")
+    assert del_bob == {
+        "user_id": "bob",
+        "deleted": True,
+        "was_active": False,
+        "active_user_id": "alice_copy",
+    }
+    assert not (tmp_path / "keys" / "bob").exists()
+
+    del_copy = ks2.delete_account("alice_copy")
+    assert del_copy == {
+        "user_id": "alice_copy",
+        "deleted": True,
+        "was_active": True,
+        "active_user_id": None,
+    }
+    assert not (tmp_path / "keys" / "alice_copy").exists()
+    assert KeyStore(tmp_path).get_active_user_id() is None
+    with pytest.raises(AccountNotFoundError):
+        ks2.delete_account("alice_copy")
+
 
 def test_snippet_and_metadata_recovery_edges():
     assert snippet_b64("short_ct") == "short_ct"
